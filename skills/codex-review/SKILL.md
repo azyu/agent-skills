@@ -1,6 +1,6 @@
 ---
 name: codex-review
-description: Use when the user asks for an independent Codex code review or adversarial review of local git changes while working inside a Herdr pane. Runs `codex exec review` in a dedicated sibling pane so the review is watchable live, returns the report, and closes the pane. Replaces the codex@openai-codex plugin's /codex:review and /codex:adversarial-review.
+description: Use when the user asks for an independent Codex code review or adversarial review of local git changes while working inside a Herdr pane. Runs `codex exec review` in a dedicated sibling pane so the review is watchable live, returns the report, and closes the pane.
 ---
 
 # Codex Review in a Herdr Pane
@@ -88,12 +88,9 @@ sentinel written intact into the command text matches the moment the command is 
 before the review starts. The script emits `echo "CODEX""_PANE_DONE rc=$?"`, so the marker
 exists only in the output, never in the echoed command.
 
-## Relationship to the codex plugin
+## Self-review
 
-Supersedes `/codex:review` and `/codex:adversarial-review` from the `codex@openai-codex`
-plugin, which run `codex-companion.mjs` headlessly and track background runs through their
-own broker. The pane replaces that job tracking — there is no `/codex:status` equivalent
-here, because the run is visible in the pane and the call is synchronous.
+The run is synchronous and visible in the pane; there is no background job to poll.
 
 Reviewing code that Codex itself wrote with this skill alone is self-review; get a second
 reviewer for that case.
