@@ -198,14 +198,14 @@ plugin (github.com/azyu/herdr-agent-auto-naming) on `pane.agent_detected` and
   (`herdr pane rename <pane_id> Reviewer`) is safe and survives restarts.
 - The plugin only mints for a pane with no label and an agent with no name; an existing
   pane label, or an agent named by `herdr agent start`, is left untouched.
-- **Do not add a per-runtime session hook (`~/.claude`, `~/.codex`, `~/.omp`) that
+- **Do not add a per-runtime session hook (`~/.claude`, `~/.codex`) that
   assigns a name** — it mints names in parallel with the plugin. A hook that only invokes the plugin's `name-all` action
   does not compete — the repo README carries such a hook for Claude Code, deliberately
   left uninstalled.
 - `/clear` and `/new` replace the session in place and Herdr clears the agent name **by
   design** (herdrdev/herdr#1915, closed as intended). No event marks the swap, but the
   pane label survives and the plugin rebinds on the pane's next status change. For codex
-  and omp that is the next prompt. For Claude Code it is usually within seconds of the
+  that is the next prompt. For Claude Code it is usually within seconds of the
   command (4 of 5 runs), otherwise the next turn — a text-only turn now registers as
   `working` too (measured 2026-10-16 on herdr 0.9.5 with Claude Code 2.1.301; on 0.9.1
   it did not, 0 of 120 polls, so recovery then waited for a tool-using turn). Herdr's
