@@ -25,7 +25,7 @@ Return the report verbatim.
 ~/.claude/skills/codex-review/scripts/codex-pane-review.sh --uncommitted
 ```
 
-That path is the skillctl-managed symlink; `skill://` URLs do not resolve in a shell.
+That path is the skillshare-managed symlink; `skill://` URLs do not resolve in a shell.
 
 The script splits a sibling pane, runs the review, prints the report to stdout, and
 closes the pane. Return its stdout verbatim.

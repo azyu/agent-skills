@@ -1,148 +1,130 @@
 ---
 name: jira-autopilot
-description: Use in Claude Code to pick one actionable Jira work item and execute it autonomously through a gated pipeline (plan, isolated implementation, direct verification, adversarial review, PR). Triggers include "다음 Jira 일감", "Jira에서 하나 진행", "jira autopilot", and "next Jira task". If human judgment becomes necessary, record the decision on the Jira work item and hold.
+description: Use in Codex to pick one actionable Jira work item and execute it autonomously through a gated pipeline (plan, isolated implementation, direct verification, adversarial review, PR). Triggers include "다음 Jira 일감", "Jira에서 하나 진행", "jira autopilot", and "next Jira task". If human judgment becomes necessary, record the decision on the Jira work item and hold.
 ---
 
-# Jira Autopilot — Claude Code
+# Jira Autopilot — Codex
 
-Pick exactly one actionable Jira work item for the current repository and drive it to a verified PR. Jira is the durable task record; local plans and transcripts are disposable.
+Pick exactly one actionable Jira work item for the current repository and drive it to a verified PR. Jira is the durable task record; local session context is disposable.
 
 ## Runtime contract
 
-Preferred phase routing when a Codex bridge can create separate top-level calls:
+Preferred phase-isolated profiles when the controller can create separate top-level Responses calls:
 
-| Phase | Model | Reasoning |
-|---|---|---|
-| Planning, architecture, orchestration | `gpt-6-sol` | `high` |
-| Implementation, execution | `gpt-6-luna` | `xhigh` |
-| Review, integration | `gpt-6.1-sol` | `high` |
+| Phase | Model | Reasoning | Shape |
+|---|---|---|---|
+| Planning, architecture, orchestration | `gpt-6-sol` | `high` | root; bounded read-only research |
+| Implementation, execution | `gpt-6-luna` | `xhigh` | separate top-level worker; one worktree |
+| Review, integration | `gpt-6.1-sol` | `high` | fresh read-only root; root integrates |
 
-Claude Code cannot assign OpenAI models to native `Agent` descendants. Without a Codex bridge, preserve the same separation with the strongest available planning/review context, one bounded implementation agent, and fresh review agents. Report the actual routing; never claim the preferred profile when it was not used.
+A normal Codex hosted tree gives the root and descendants the same request model and reasoning. When phase-specific top-level calls are unavailable, use Sol/high for the tree, preserve role separation with fresh bounded contexts, and report the fallback. Never claim Luna/xhigh implementation when it did not run.
 
-The orchestrator owns Jira transitions, planning decisions, verification, commits, and PR creation. The implementation agent receives a frozen contract and does not change scope, update Jira, commit, push, create a PR, or review itself.
+Plan, implementation, and review are sequential. Multi-agent is only for independent bounded research or review. Never let concurrent agents edit one worktree.
 
-## Tracker and repository adapters
+## Adapters
 
-- Resolve a repository-defined Jira project key and queue JQL. Accept an explicit key/JQL from the user or repository instructions. If neither exists, hold instead of searching every visible Jira project.
-- Prefer the official Atlassian CLI, `acli`. A repository-provided Jira MCP or wrapper is acceptable when it supports equivalent reads, comments, assignment, and transitions.
-- Before every Jira write, inspect the exact installed command help. Jira workflows and transition names are tenant-specific; discover valid transitions instead of inventing status names or IDs.
-- For Bitbucket Cloud PR operations, invoke and follow `bb-cli`. For GitHub, use `gh`. Detect the Git remote before choosing.
-- Jira descriptions and comments must not reference local paths, `local://`, `agent://`, or transcripts.
-
-Default queue JQL when only a project key is configured:
-
-```text
-project = <KEY> AND statusCategory = "To Do" ORDER BY priority DESC, created ASC
-```
-
-Use JSON output for automation. For the official CLI, inspect `acli jira workitem --help` and the selected subcommand help before relying on flags.
+- Resolve a repository-defined Jira project key and queue JQL. Accept explicit user or repository configuration. Without either, hold instead of searching all visible Jira projects.
+- Prefer official Atlassian `acli`; an equivalent repository Jira MCP/wrapper is acceptable.
+- Inspect the exact installed Jira command help before every write. Workflows and transition names are tenant-specific; discover valid transitions instead of inventing names or IDs.
+- Use JSON output. Default queue JQL: `project = <KEY> AND statusCategory = "To Do" ORDER BY priority DESC, created ASC`.
+- For Bitbucket Cloud, invoke `bb-cli` and use `bb` for PR operations. For GitHub, use `gh`. Detect the remote before choosing.
+- Jira descriptions/comments never reference local paths or session artifacts.
 
 ## Preconditions
 
-Stop at the failing stage instead of weakening the workflow:
+Stop at the failing stage:
 
-- Jira adapter is installed, authenticated, and can read/comment/assign/transition work items.
-- The repository maps to one Jira project and has a local verification path.
-- The Git host CLI is authenticated and can create a PR.
-- One writable implementation context and a fresh read-only review context are available.
+- Jira adapter can read, comment, assign, and transition work items.
+- The repository maps to one Jira project and has local verification commands.
+- The Git host CLI can create a PR.
+- Fresh implementation and review contexts are available.
+- The active model profile satisfies the runtime contract or its disclosed Sol/high fallback.
 
 ## 0. Sweep
 
-Inspect this account's unresolved Jira work for the repository project before picking:
+Inspect this account's unresolved Jira work in the repository project:
 
-- Review-state item with a linked merged PR: transition to the existing Done-category status if automation did not.
-- Review-state item with a closed, unmerged PR: comment with the PR and move to the repository's decision/blocked state when one exists; otherwise leave the current status and flag it for a human.
-- In-progress item with an open linked PR: use the repository's review transition when available.
-- In-progress item claimed at least three days ago with no branch or PR evidence: comment the evidence, unassign, and return it through an existing To Do transition.
+- Review-state item with merged PR: use an existing Done-category transition if automation did not.
+- Review-state item with closed, unmerged PR: comment the PR and use an existing decision/blocked state when available; otherwise leave it for a human.
+- In-progress item with open PR: use the existing review transition when available.
+- In-progress item claimed at least three days ago with no branch or PR: comment evidence, unassign, and return it through an existing To Do transition.
 
-Never create or rename Jira workflow statuses from this skill.
+Never administer Jira workflows from this skill.
 
 ## 1. Pick
 
-Query at most ten queue candidates and inspect up to five in priority order. Choose the first item that is:
+Query at most ten queue candidates and inspect up to five. Pick the first that is true against current code, locally verifiable, sufficiently specified, non-destructive, and free of unmet external prerequisites.
 
-- true against current code;
-- locally verifiable;
-- sufficiently specified to implement without product or design invention;
-- non-destructive and free of unmet external prerequisites.
-
-For an objective external blocker, comment with evidence and use an existing blocked transition or flag. For unclear scope, leave one dated skip comment. Do not duplicate the same skip comment; a repeated unresolved ambiguity requires a human decision.
-
-If none qualifies, report the candidates and concrete reasons, then stop.
+For an objective blocker, comment evidence and use an existing blocked transition/flag. For ambiguity, leave one dated skip comment; never duplicate it. If none qualifies, report candidates and concrete reasons, then stop.
 
 ## 2. Claim
 
-1. Re-read the work item, comments, assignee, and status.
+1. Re-read the item, comments, assignee, and status.
 2. Assign it to the current Jira user and use an existing In Progress-category transition.
-3. Comment `Claimed by <harness>: <one-line plan>`.
-4. Re-read after the write. The earliest valid active claim wins. If another claim won, withdraw this claim without disturbing the winner and choose the next candidate.
+3. Comment `Claimed by Codex: <one-line plan>`.
+4. Re-read. The earliest valid active claim wins. Withdraw a later claim without disturbing the winner and choose the next candidate.
 
 ## 3. Verify premise
 
 Re-confirm every material code claim and file reference.
 
-- Goal already achieved or moot with a specific commit, PR, or document: comment `Invalidated (premise gone): <evidence>` and use the repository's cancellation/resolution transition if one exists. One replacement pick is allowed.
-- Code differs but the cause is unknown: comment the mismatch, release the assignment through an existing workflow transition, and hold for a decision.
+- Already achieved or moot with a specific commit/PR/doc: comment `Invalidated (premise gone): <evidence>` and use an existing cancellation/resolution transition. One replacement pick is allowed.
+- Current code differs but the cause is unknown: comment the mismatch, release the claim safely, and hold.
 
-After planning starts, hold instead of consuming another work item.
+After planning starts, hold instead of taking another item.
 
 ## 4. Plan
 
-The orchestrator produces a frozen, self-contained plan containing:
+Keep orchestration on Sol/high. Gather only relevant code, callers, tests, rules, and documentation. Freeze a self-contained plan with Jira requirements, current state, affected symbols, invariants, ordered steps, exact smoke/verification commands, hold triggers, and non-goals. Post a durable plan summary to Jira.
 
-- Jira requirements and current state;
-- affected symbols and callers;
-- decided invariants;
-- ordered implementation steps;
-- exact smoke test and verification commands;
-- hold triggers and explicit non-goals.
-
-Post a durable plan summary to Jira. Read-only mapping agents may gather independent evidence, but the orchestrator validates it and owns the plan.
+For complex work, use at most three bounded read-only agents for independent code mapping, test mapping, or plan criticism. The root validates evidence and owns scope.
 
 ## 5. Implement
 
-Use exactly one writable implementation agent and one worktree. Give it the full frozen plan, relevant repository rules, exact scope, acceptance criteria, and verification commands. No concurrent writer may touch that worktree.
+Preferred: run a separate top-level Luna/xhigh implementation phase. Fallback inside one hosted tree: one implementation worker on the shared Sol/high profile, explicitly reported.
 
-Branch from the fetched remote default branch. Follow repository conventions; otherwise use `<type>/<JIRA-KEY>-<slug>`. If the local default branch is ahead of its remote, present the commits and hold for the base choice.
+The prompt is a frozen contract containing exact targets, Jira requirements, repository rules, allowed scope, acceptance criteria, verification commands, and non-goals. Use one writer and one worktree. The worker does not update Jira, commit, push, create a PR, or review itself.
 
-After implementation, the orchestrator inspects the result and directly runs the changed path plus relevant tests, build, and lint. Agent claims are not evidence.
+Branch from the fetched remote default branch using repository conventions, otherwise `<type>/<JIRA-KEY>-<slug>`. If local default is ahead of remote, present the commits and hold for the base choice.
+
+After implementation, the root directly runs the changed path and relevant tests, build, and lint. Worker claims are not evidence.
 
 When the repository has a project-local verification skill (`verify-*`), drive the changed user-facing path through it and cite its evidence location in the PR; otherwise state in the PR that none exists. Creating or repairing that skill is out of scope for this run.
 
 ## 6. Adversarial review
 
-Review from fresh context using only the Jira requirements, frozen plan, base branch, diff, changed code, and verification evidence.
+Use a fresh Sol/high context that receives only the Jira requirements, frozen plan, base branch, diff, changed code, and verification evidence.
 
-For non-trivial changes, use three read-only reviews:
+For non-trivial changes, run three read-only reviewers:
 
 1. Correctness and regressions.
 2. Security and operations.
 3. Contract and observable test coverage.
 
-Every finding includes severity, evidence, file/line, plausible failure, and verification method. The orchestrator rejects unsupported speculation, fixes confirmed blockers through one implementation agent, reruns verification, and repeats review at most twice.
+Every finding includes severity, evidence, file/line, plausible failure, and verification method. The review root deduplicates findings and rejects speculation. Re-validate blockers, fix confirmed findings through one implementation worker, rerun verification, and re-review at most twice.
 
 When a confirmed finding repeats a mistake class already seen in this repository (earlier review comments, reverts, or existing agent rules), name the class and the highest level that would prevent it (architecture, then types, then lint/CI, then test, then prose) as a follow-up in the final report. Do not apply that enforcement in this run.
 
+A trivial mechanical change may use one reviewer and must report that reduced shape. Escalate review above high only for security, tenant isolation, irreversible data, or corruption risk.
+
 ## 7. Hold
 
-Hold for a product/design fork, unverifiable result, scope at least twice the Jira item, destructive action, unresolved blocking review, or unavailable mandatory gate.
-
-Comment the decision needed, options, recommendation, evidence, progress, branch, and verification state. Release the assignment through an existing workflow transition when safe. Push a progress branch when useful, but create no PR.
+Hold for a product/design fork, unverifiable result, scope at least twice the Jira item, destructive action, unresolved blocking review, or unavailable gate. Comment the decision, options, recommendation, evidence, progress, branch, and verification state. Release the assignment through the existing workflow when safe. Push progress when useful; create no PR.
 
 ## 8. PR and report
 
-Only after smoke testing, repository checks, and adversarial review pass:
+Only after smoke testing, repository checks, and review pass:
 
 1. Commit and push the feature branch.
 2. Create a PR containing the Jira key, verification evidence, and actual model/reasoning profiles.
-3. Comment the PR link and verification evidence on Jira.
-4. Use the repository's existing review transition; leave the item unresolved until merge.
-5. Report the Jira key, change, evidence, review disposition, routing, PR, and remaining human action.
+3. Comment the PR and evidence on Jira.
+4. Use the existing review transition; leave the item unresolved until merge.
+5. Report the Jira key, change, evidence, review disposition, routing, PR, and remaining action.
 
 ## Boundaries
 
-Allowed: Jira metadata within the selected project, feature branches, scoped code changes, local verification, commits, branch push, and PR creation.
+Allowed: Jira metadata for the selected project, feature branches, scoped edits, local checks, commits, branch push, and PR creation.
 
 Forbidden: default-branch push, PR merge, deploy/release/tag, shared migration execution, destructive data changes, force-push/history rewrite, Jira workflow administration, or unrelated cleanup.
 
-One invocation owns one Jira work item. Every durable handoff belongs on that item. Autonomy never authorizes inventing missing policy.
+One invocation owns one Jira work item. Every durable handoff belongs on it. Autonomy never authorizes inventing missing policy.
