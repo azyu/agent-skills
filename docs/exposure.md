@@ -23,6 +23,7 @@ target only if its flat name is in that target's `include` list in `~/.config/sk
 | prior-art | yes | yes | "I want to build" requests mostly start in Codex sessions. |
 | release-notes | yes | no | Release work happens in Claude Code; add Codex once used there. |
 | codex-review | yes | no | Adapter for Claude Code calling Codex as reviewer; meaningless inside Codex. |
+| task-autopilot | yes | no | Claude Code drives Codex and agy as reviewers; meaningless inside Codex. |
 | explain-changes | yes | no | |
 | session-resume | no | yes | 0 Claude invocations in 92 transcripts (2026-07–08); `recap` covers the same purpose in Claude. |
 | oracle-research | no | yes | 0 Claude invocations in 92 transcripts; 528-char description is costly per session. Re-expose once used. |
