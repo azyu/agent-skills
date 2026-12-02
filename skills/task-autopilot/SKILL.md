@@ -1,6 +1,6 @@
 ---
 name: task-autopilot
-description: Carry one change request that has no tracker ticket to an open PR through a gated pipeline (plan → Codex astra plan review → Opus implementation → parallel Codex sol + Gemini neon code review → commit, push, PR). Use only when the user asks for the change to reach a PR or push — "고쳐서 PR까지 올려줘", "PR까지 해줘", "끝까지 해서 PR 올려", "task autopilot", "/task-autopilot". A request naming a Jira key or link goes to jira-autopilot; picking a GitHub issue goes to github-autopilot. Not for explanation, review, or diagnosis requests.
+description: Carry one change request that has no tracker ticket to an open PR through a gated pipeline (plan → Codex astra plan review → Opus implementation → Gemini neon third-party review before the commit → Codex sol final review → push, PR). Use only when the user asks for the change to reach a PR or push — "고쳐서 PR까지 올려줘", "PR까지 해줘", "끝까지 해서 PR 올려", "task autopilot", "/task-autopilot". A request naming a Jira key or link goes to jira-autopilot; picking a GitHub issue goes to github-autopilot. Not for explanation, review, or diagnosis requests.
 ---
 
 # Task Autopilot (Ticketless Change Pipeline)
@@ -9,8 +9,9 @@ Take one change request from the conversation and carry it to an open PR with gr
 
 **Roles**: driving, verification, commits, and the PR = this session (Opus) / implementation =
 anonymous Opus subagent with a frozen spec / plan review = Codex `gpt-6.2-astra`, medium effort /
-code review = Codex `gpt-6.2-sol`, high effort, **and** agy `gemini-4-neon-high`, in parallel and
-blind to each other. The implementer never reviews its own work. Routing source:
+code review = agy `gemini-4-neon-high` first, as a third-party review of the uncommitted change,
+then Codex `gpt-6.2-sol`, high effort, as the final review of the commit; sol never sees neon's
+findings. The implementer never reviews its own work. Routing source:
 `~/.claude/rules/tools.md` "Model routing".
 
 **Repository rules win.** Read the repo's `AGENTS.md` first. Its branch, commit, PR-title,
@@ -78,53 +79,55 @@ everything else.
 - Re-verify yourself afterwards with the repo's test, build, and type-check commands. Fresh output
   is the only evidence.
 
-## 5. DoD and code review
+## 5. Code review: neon before the commit, sol after it
 
-1. Check the repo's Definition of Done, then commit.
-2. Run both reviewers on the same commit, each Bash call with `run_in_background: true`, before
-   reading either result. `<base>` is `origin/<default branch>`, never the local branch.
+`<base>` is `origin/<default branch>`, never the local branch. Both reviewers' BLOCKING findings go
+in `/tmp/task-<slug>-review-ledger.md`: reviewer and round as `neon-r<n>` or `sol-r<n>@<sha7>`,
+`file:line` and gist, verdict (`유효`, `오탐`, `범위 밖`), and the disproving command → observation or
+the fix SHA. Verify each finding yourself with a command, whichever reviewer raised it; merge, do not
+vote. `범위 밖` applies only when the defect already exists on `<base>`, fixing it is not in the
+success criteria, and this diff neither copies it nor reaches it by a new path.
 
-   **Codex sol**: precheck `test ! -e /tmp/task-<slug>-review-r<n>.md`, then:
+**Limitation check, every run.** Read the result for what the reviewer could not do ("could not
+read", "could not run", a cut-off diff). Could not read the change = incomplete run. Could not run
+a check = run that check yourself before passing. An incomplete run retries once on the next `<n>`;
+a second failure is a Hold.
 
-   ```bash
-   codex exec review --base <base> -m gpt-6.2-sol -c 'review_model="gpt-6.2-sol"' -c model_reasoning_effort=high -c model_verbosity=high -c 'sandbox_mode="read-only"' -o /tmp/task-<slug>-review-r<n>.md
-   ```
-
-   `codex exec review` rejects `-s`, `-C`, and `-p` (exit 2); `cd` first instead of `-C`. Confirm
-   with `test -s` after the task's exit.
-
-   **agy neon**: from the worktree that holds the branch:
+1. **Third-party review: agy neon, on the uncommitted change.** Stage everything (`git add -A`),
+   then from the worktree that holds the branch:
 
    ```bash
    bash ~/.claude/skills/task-autopilot/scripts/neon-review.sh <slug> <n> <base>
    ```
 
-   The script embeds the complete `git diff -W <base>...HEAD` in the prompt, refuses an occupied
-   result path, and checks `status`, `denied_actions`, and a non-empty `response`. Exit 0 = the run
-   completed; 1 = incomplete; 2 = the diff is too large for one argument (Hold; do not split it).
-   Never add `--dangerously-skip-permissions`.
+   The script embeds the complete staged diff against the merge base (`git diff --cached -W`) in
+   the prompt, refuses an occupied result path, and checks `status`, `denied_actions`, and a
+   non-empty `response`. Exit 0 = the run completed; 1 = incomplete; 2 = the diff is too large for
+   one argument (Hold; do not split it). Never add `--dangerously-skip-permissions`.
 
    Why the script checks more than the exit code: without its "Do not call any tools" line, neon
    called Bash, headless mode denied it, and agy exited 0 with `"status":"SUCCESS"` and
    `"response":""` (2026-12-02). Neon sees only the diff and the enclosing functions. A finding it
    marks as depending on unseen code is a question to answer with `git grep`, not a verdict.
 
-3. **Limitation check, both reviewers.** Read each result for what the reviewer could not do
-   ("could not read", "could not run", a cut-off diff). Could not read the change = incomplete run.
-   Could not run a check = run that check yourself on the reviewed commit before passing.
-   An incomplete run retries once on the next `<n>`; a second failure is a Hold.
-4. **Merge the findings, do not vote.** Put every BLOCKING finding from both results in
-   `/tmp/task-<slug>-review-ledger.md`: round as `r<n>@<sha7>`, `file:line` and gist, verdict
-   (`유효`, `오탐`, `범위 밖`), and the disproving command → observation or the fix SHA. Verify each
-   finding yourself with a command, whichever reviewer raised it. `범위 밖` applies only when the
-   defect already exists on `<base>`, fixing it is not in the success criteria, and this diff neither
-   copies it nor reaches it by a new path.
-5. Fix every `유효` finding, commit, and re-run **both** reviewers on the new commit. At most two
-   re-review rounds. Reviews pass when both gates completed on the final commit and no `유효`
-   BLOCKING finding is open.
-6. Hold when: a `유효` finding remains after two re-reviews; one finding class is BLOCKING in three
-   rounds; a finding cannot be settled by evidence (one `gemini-4-carbon` third opinion is allowed
-   first, per `tools.md`); or a reviewer fails twice in a row.
+   Fix every `유효` finding and re-run the section 4 verification. Neon reviews once per change; its
+   fixes are covered by the sol gate, not by another neon round.
+2. Check the repo's Definition of Done, then commit.
+3. **Final review: Codex sol, on the commit.** Precheck `test ! -e /tmp/task-<slug>-review-r<n>.md`,
+   then run with `run_in_background: true`:
+
+   ```bash
+   codex exec review --base <base> -m gpt-6.2-sol -c 'review_model="gpt-6.2-sol"' -c model_reasoning_effort=high -c model_verbosity=high -c 'sandbox_mode="read-only"' -o /tmp/task-<slug>-review-r<n>.md
+   ```
+
+   `codex exec review` rejects `-s`, `-C`, and `-p` (exit 2); `cd` first instead of `-C`. Confirm
+   with `test -s` after the task's exit. Sol gets the diff only, never neon's findings or the ledger.
+4. Fix every `유효` sol finding, commit, and re-run sol on the new commit. At most two re-review
+   rounds. Reviews pass when neon completed before the first commit, sol completed on the final
+   commit, and no `유효` BLOCKING finding is open.
+5. Hold when: a `유효` finding remains after two sol re-reviews; one finding class is BLOCKING in
+   three rounds; a finding cannot be settled by evidence (one `gemini-4-carbon` third opinion is
+   allowed first, per `tools.md`); or a reviewer fails twice in a row.
 
 ## 6. Hold
 

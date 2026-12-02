@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Gemini neon code-review gate for task-autopilot (SKILL.md section 5).
+# Gemini neon third-party review for task-autopilot (SKILL.md section 5, step 1).
+# Reviews the staged change before the commit: run `git add -A` first.
 #
 #   bash ~/.claude/skills/task-autopilot/scripts/neon-review.sh <slug> <round> [base]
 #
@@ -24,8 +25,14 @@ fi
 # Without this line neon calls Bash, headless mode denies it, and agy exits 0 with an empty response.
 instruction='Do not call any tools. The full diff is below; answer from it alone. review-only; do not modify files. Review for correctness bugs, regressions, and broken repository rules. Code outside the diff is not visible to you; say so when a finding depends on it. First line: BLOCKING or NONE. Then one finding per item with file:line and the reason.'
 
+merge_base=$(git merge-base "$base" HEAD) || exit 1
+if git diff --cached --quiet "$merge_base"; then
+  echo "nothing staged against $base — run git add -A first" >&2
+  exit 1
+fi
+
 build() {
-  { printf '%s\n```diff\n' "$instruction"; git diff "$@" "$base"...HEAD; printf '```\n'; } > "$prompt"
+  { printf '%s\n```diff\n' "$instruction"; git diff --cached "$@" "$merge_base"; printf '```\n'; } > "$prompt"
 }
 
 # -W adds the enclosing function to each hunk; drop it when that alone overflows the limit.
