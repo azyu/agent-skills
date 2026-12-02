@@ -13,11 +13,11 @@ Preferred phase-isolated profiles when the controller can create separate top-le
 
 | Phase | Model | Reasoning | Shape |
 |---|---|---|---|
-| Planning, architecture, orchestration | `gpt-6-sol` | `high` | root; bounded read-only research |
-| Implementation, execution | `gpt-6-luna` | `xhigh` | separate top-level worker; one worktree |
-| Review, integration | `gpt-6.1-sol` | `high` | fresh read-only root; root integrates |
+| Planning, architecture, orchestration | `gpt-6.2-sol` | `high` | root; bounded read-only research |
+| Implementation, execution | `gpt-6.2-sol` | `high` | separate top-level frozen-spec worker; one worktree |
+| Review, integration | `gpt-6.2-sol` | `high` | fresh read-only root; root integrates |
 
-A normal Codex hosted tree gives the root and descendants the same request model and reasoning. When phase-specific top-level calls are unavailable, use Sol/high for the tree, preserve role separation with fresh bounded contexts, and report the fallback. Never claim Luna/xhigh implementation when it did not run.
+A normal Codex hosted tree gives the root and descendants the same request model and reasoning. When phase-specific top-level calls are unavailable, use Sol/high for the tree, preserve role separation with fresh bounded contexts, and report the fallback. Never claim separate phase calls when they did not run.
 
 Plan, implementation, and review are sequential. Multi-agent is only for independent bounded research or review. Never let concurrent agents edit one worktree.
 
@@ -27,7 +27,7 @@ Plan, implementation, and review are sequential. Multi-agent is only for indepen
 - Prefer official Atlassian `acli`; an equivalent repository Jira MCP/wrapper is acceptable.
 - Inspect the exact installed Jira command help before every write. Workflows and transition names are tenant-specific; discover valid transitions instead of inventing names or IDs.
 - Use JSON output. Default queue JQL: `project = <KEY> AND statusCategory = "To Do" ORDER BY priority DESC, created ASC`.
-- For Bitbucket Cloud, invoke `bb-cli` and use `bb` for PR operations. For GitHub, use `gh`. Detect the remote before choosing.
+- For Bitbucket Cloud, invoke `bitbucket-cli` and use `bb` for PR operations. For GitHub, use `gh`. Detect the remote before choosing.
 - Jira descriptions/comments never reference local paths or session artifacts.
 
 ## Preconditions
@@ -81,7 +81,7 @@ For complex work, use at most three bounded read-only agents for independent cod
 
 ## 5. Implement
 
-Preferred: run a separate top-level Luna/xhigh implementation phase. Fallback inside one hosted tree: one implementation worker on the shared Sol/high profile, explicitly reported.
+Preferred: run a separate top-level Sol/high frozen-spec implementation phase. Fallback inside one hosted tree: one implementation worker on the shared Sol/high profile, explicitly reported.
 
 The prompt is a frozen contract containing exact targets, Jira requirements, repository rules, allowed scope, acceptance criteria, verification commands, and non-goals. Use one writer and one worktree. The worker does not update Jira, commit, push, create a PR, or review itself.
 

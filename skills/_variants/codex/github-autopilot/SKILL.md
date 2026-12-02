@@ -15,11 +15,11 @@ Preferred phase-isolated profiles, when the controller can create separate top-l
 
 | Phase | Model | Reasoning | Shape |
 |---|---|---|---|
-| Plan and orchestration | `gpt-6-sol` | `high` | root; at most 3 bounded research/critique agents |
-| Implementation | `gpt-6-luna` | `xhigh` | separate top-level worker; one mutable worktree |
-| Adversarial review and integration | `gpt-6.1-sol` | `high` | separate read-only root with 3 focused reviewers; root integrates |
+| Plan and orchestration | `gpt-6.2-sol` | `high` | root; at most 3 bounded research/critique agents |
+| Implementation | `gpt-6.2-sol` | `high` | separate top-level frozen-spec worker; one mutable worktree |
+| Adversarial review and integration | `gpt-6.2-sol` | `high` | separate read-only root with 3 focused reviewers; root integrates |
 
-A normal Codex invocation cannot change descendants to those per-role profiles. In that case use `gpt-6-sol` with `high` reasoning for the entire tree. Preserve role separation with fresh bounded subagent contexts; never misreport this fallback as Luna/xhigh implementation.
+A normal Codex invocation cannot change descendants to those per-role profiles. In that case use `gpt-6.2-sol` with `high` reasoning for the entire tree. Preserve role separation with fresh bounded subagent contexts; never misreport this fallback as separate phase calls.
 
 Use Multi-agent only for independent bounded work. Plan → implementation → review is an ordered pipeline and must remain sequential. Never let concurrent agents edit the same worktree.
 
@@ -131,7 +131,7 @@ For a complex plan, use at most three independent bounded agents for code-path m
 
 ## 5. Implement
 
-Preferred: run a separate top-level implementation phase on Luna/xhigh. Fallback inside one hosted tree: spawn one implementation worker on the shared Sol/high profile and record the fallback.
+Preferred: run a separate top-level frozen-spec implementation phase on Sol/high. Fallback inside one hosted tree: spawn one implementation worker on the shared Sol/high profile and record the fallback.
 
 The implementation prompt is a frozen contract: full plan, issue requirements, repository rules, allowed scope, and verification commands. Use one writable worker and one worktree. The orchestrator must not edit implementation or test files. Every implementation or test change, including remediation after verification or adversarial review, returns to this same implementation context; if it cannot be resumed, hold.
 

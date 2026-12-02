@@ -26,7 +26,7 @@ Use this division:
 3. Instruct the subagent to run the bundled script first:
 
 ```bash
-python3 ~/.codex/skills/session-resume/scripts/prepare_resume.py --cwd "$PWD" --query "<user request>" --detail
+python3 ~/.agents/skills/session-resume/scripts/prepare_resume.py --cwd "$PWD" --query "<user request>" --detail
 ```
 
 4. Tell the subagent to inspect only the most relevant candidate sessions from the script output.
@@ -66,7 +66,7 @@ Use this prompt pattern:
 Read-only session resume task. Search local Codex sessions under ~/.codex for the conversation most relevant to: <user request>.
 
 Start with:
-python3 ~/.codex/skills/session-resume/scripts/prepare_resume.py --cwd "<cwd>" --query "<user request>" --detail
+python3 ~/.agents/skills/session-resume/scripts/prepare_resume.py --cwd "<cwd>" --query "<user request>" --detail
 
 Then inspect only the best candidate JSONL files enough to produce a compact handoff. Do not edit files. Do not paste long raw logs. Return: resumed session, confidence, original goal, important decisions, files touched, commands and verification, unresolved work, risks, current repo context, and recommended continuation.
 ```
@@ -86,6 +86,6 @@ Then inspect only the best candidate JSONL files enough to produce a compact han
 Useful flags:
 
 ```bash
-python3 ~/.codex/skills/session-resume/scripts/prepare_resume.py --help
-python3 ~/.codex/skills/session-resume/scripts/prepare_resume.py --cwd "$PWD" --query "tone match" --days 14 --limit 4 --detail
+python3 ~/.agents/skills/session-resume/scripts/prepare_resume.py --help
+python3 ~/.agents/skills/session-resume/scripts/prepare_resume.py --cwd "$PWD" --query "tone match" --days 14 --limit 4 --detail
 ```

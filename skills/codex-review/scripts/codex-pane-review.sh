@@ -12,11 +12,10 @@ SCOPE_REF=""
 FOCUS=""
 KEEP_PANE=0
 TIMEOUT_MS=900000
-# ChatGPT-account Codex rejects gpt-5-codex / gpt-5.1-codex / gpt-5.1-codex-max with
-# "model is not supported when using Codex with a ChatGPT account". gpt-6.1-sol is the
-# supported alternative when the config default (gpt-5.6-luna) reports "at capacity".
-MODEL="gpt-6.1-sol"
-EFFORT="medium"
+# Code-review model per ~/.claude/rules/tools.md (Model routing): gpt-6.2-sol at high effort.
+# Pinned so the review does not inherit ~/.codex/config.toml's default model.
+MODEL="gpt-6.2-sol"
+EFFORT="high"
 
 usage() {
   cat <<'USAGE'
@@ -30,8 +29,8 @@ Scope (default --uncommitted):
 Options:
   --mode review|adversarial   review framing (default: review)
   --focus "<text>"            extra reviewer instructions
-  --model <name>              codex model override (default: gpt-6.1-sol)
-  --effort <level>            reasoning effort (default: medium)
+  --model <name>              codex model override (default: gpt-6.2-sol)
+  --effort <level>            reasoning effort (default: high)
   --timeout-ms <n>            pane wait timeout (default: 900000)
   --keep-pane                 leave the pane open even on success
 USAGE
