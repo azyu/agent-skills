@@ -11,6 +11,9 @@
 #   anti-slop included. So the review runs in a throwaway detached worktree at <head>: whatever it
 #   writes lands there, and Read/rg see exactly the committed snapshot, not uncommitted work.
 #   Writes to git state shared across worktrees (refs, config) are caught by a before/after hash.
+#   The hash cannot tell who wrote: a branch created in another worktree during the review also
+#   exits 3. Remote-tracking refs are left out, so a concurrent `git fetch` does not; the review
+#   itself cannot fetch (denied below).
 # - Without --strict-mcp-config the child loads every MCP server and claude.ai connector, Slack
 #   send and Jira write tools included; with it, Task/Bash/Read remain and the skill still loads.
 # - The child loads the user's CLAUDE.md, so its result can open with a greeting or summary before
@@ -41,7 +44,7 @@ snapshot() {
   printf '%s\n' "$(git rev-parse HEAD)" \
     "$(git diff HEAD --binary | shasum)" \
     "$(git ls-files --others --exclude-standard | shasum)" \
-    "$(git for-each-ref | shasum)" \
+    "$(git for-each-ref --format='%(objectname) %(refname)' | grep -v ' refs/remotes/' | shasum)" \
     "$(shasum <"$common/config")"
 }
 before=$(snapshot)
