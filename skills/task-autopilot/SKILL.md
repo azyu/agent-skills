@@ -1,6 +1,6 @@
 ---
 name: task-autopilot
-description: Carry one change request that has no tracker ticket to an open PR through the shared autopilot pipeline (plan → Codex astra plan review → Opus implementation → test, build, typecheck → commit → Codex sol final review → push, PR, CI). Use only when the user asks for the change to reach a PR or push — "고쳐서 PR까지 올려줘", "PR까지 해줘", "끝까지 해서 PR 올려", "task autopilot", "/task-autopilot". A request naming a Jira key or link goes to jira-autopilot; picking a GitHub issue goes to github-autopilot. Not for explanation, review, or diagnosis requests.
+description: Carry one change request that has no tracker ticket to an open PR through the shared autopilot pipeline (plan → Codex astra plan review → Opus implementation → test, build, typecheck → commit → Codex sol final review → push, PR, CI). Use only when one message both names a change not yet made and asks for it to reach a PR or push — "고쳐서 PR 올려줘", "1, 2번 적용해서 PR 올려줘", "…만들고 PR까지 진행해줘", "task autopilot", "/task-autopilot". Not for wrapping up changes already made in this session ("커밋하고 PR 올려줘", "응 PR까지 올려줘", "커밋/push/pr"): commit and open the PR directly. A request naming a Jira key or link goes to jira-autopilot; picking a GitHub issue goes to github-autopilot. Not for explanation, review, or diagnosis requests.
 ---
 
 # Task Autopilot (Ticketless Change Pipeline)
