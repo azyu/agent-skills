@@ -40,14 +40,17 @@ if git diff --quiet "$mb" "$head"; then
 fi
 
 common=$(git rev-parse --path-format=absolute --git-common-dir)
+refs() { git for-each-ref --format='%(objectname) %(refname)' | grep -v ' refs/remotes/'; }
+# One labelled line per part, so a mismatch can say which part changed.
 snapshot() {
-  printf '%s\n' "$(git rev-parse HEAD)" \
-    "$(git diff HEAD --binary | shasum)" \
-    "$(git ls-files --others --exclude-standard | shasum)" \
-    "$(git for-each-ref --format='%(objectname) %(refname)' | grep -v ' refs/remotes/' | shasum)" \
-    "$(shasum <"$common/config")"
+  printf '%s\n' "checkout HEAD: $(git rev-parse HEAD)" \
+    "checkout diff: $(git diff HEAD --binary | shasum)" \
+    "checkout untracked files: $(git ls-files --others --exclude-standard | shasum)" \
+    "refs: $(refs | shasum)" \
+    "config: $(shasum <"$common/config")"
 }
 before=$(snapshot)
+refs_before=$(refs)
 
 wt=$(mktemp -d "${TMPDIR:-/tmp}/anti-slop-wt.XXXXXX")
 git worktree add --quiet --detach "$wt" "$head" || { echo "anti-slop: could not create worktree" >&2; exit 1; }
@@ -75,9 +78,19 @@ pkill -P "$watchdog" 2>/dev/null
 kill "$watchdog" 2>/dev/null
 wait "$watchdog" 2>/dev/null
 
-if [[ -n "$(git -C "$wt" status --porcelain=v1 -uall)" || "$(snapshot)" != "$before" ]]; then
+wt_status=$(git -C "$wt" status --porcelain=v1 -uall)
+after=$(snapshot)
+if [[ -n "$wt_status" || "$after" != "$before" ]]; then
+  # Name what changed so the Hold record can tell a review write from concurrent work in
+  # another worktree. Config is reported as changed or not, never by value.
   echo "anti-slop: the review wrote to the worktree, the checkout, or shared git state" >&2
-  git -C "$wt" status --short >&2
+  [[ -n "$wt_status" ]] && printf 'changed: review worktree\n%s\n' "$wt_status" >&2
+  while IFS= read -r line; do
+    grep -qxF -- "$line" <<<"$before" || echo "changed: ${line%%:*}" >&2
+  done <<<"$after"
+  if [[ "$(refs)" != "$refs_before" ]]; then
+    diff <(printf '%s\n' "$refs_before") <(refs) | grep '^[<>]' | sed 's/^</ref before:/; s/^>/ref after: /' >&2
+  fi
   exit 3
 fi
 if [[ $rc -ne 0 ]]; then
