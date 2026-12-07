@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Gemini neon third-party review for task-autopilot (SKILL.md section 5, step 1).
+# Gemini neon third-party review for github-autopilot (SKILL.md section 6, step 2). task-autopilot
+# dropped its neon step on 2026-12-07; the script stays here because github-autopilot calls this path.
 # Reviews the staged change before the commit: run `git add -A` first.
 #
 #   bash ~/.claude/skills/task-autopilot/scripts/neon-review.sh <slug> <round> [base]
