@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "entries": {
+    "rederive": {
+      "source": "github.com/EricJujianZou/rederive/skills/rederive",
+      "type": "github-subdir",
+      "branch": "f8f4629de73a04ba23f40fe4659b629364fa47e9",
+      "installed_at": "2026-12-07T11:51:53.836505+09:00",
+      "repo_url": "https://github.com/EricJujianZou/rederive.git",
+      "subdir": "skills/rederive",
+      "version": "f8f4629",
+      "tree_hash": "82d1ee4ab8fa7a64ad71cdea7a5838a9aef1e3d1",
+      "commit": "f8f4629de73a04ba23f40fe4659b629364fa47e9",
+      "file_hashes": {
+        "SKILL.md": "sha256:16cc0d34670cd55f4d496322ae28816b4fecdcc0cea5b8d2af65658118db6481",
+        "scripts/history.sh": "sha256:12025e3d8eb3f6d3e1c9ba38dfc348f2022dcef59dd793ee5880a5fceb1e8b8d",
+        "scripts/structure.py": "sha256:3bc6608053ae89b86710c933fe839d64280e60ad2f51057ed690f461ace8941b"
+      }
+    }
+  },
+  "source_baselines": [
+    {
+      "repo_url": "https://github.com/EricJujianZou/rederive.git",
+      "branch": "f8f4629de73a04ba23f40fe4659b629364fa47e9",
+      "skills": [
+        "skills/rederive"
+      ]
+    }
+  ]
+}

@@ -31,6 +31,7 @@ target only if its flat name is in that target's `include` list in `~/.config/sk
 | jira-autopilot | no | yes | lxp_services' `.claude/skills/jira-autopilot` is canonical for Claude; Codex does not read project skills. |
 | setup-github-issue-based-context | no | yes | One-time per-repo bootstrap; low trigger rate for its resident cost. |
 | humanizer | no | yes | Vendored from blader/humanizer (MIT, SKILL.md only; refresh by re-copying and checking `metadata.version`). Writing-only, never triggers in coding work. |
+| rederive | no | yes | Socratic codebase learning; trial in Codex before exposing it to Claude. |
 | explain-diff-html | no | no | lxp_services' `.claude/skills/explain-diff-html` is canonical. |
 | explain-quiz, explain-playground | no | no | Sub-steps of the explain-diff-html flow, which already covers them. |
 | autoresearch | no | no | Only for metric-driven optimization loops, none so far; 538-char description is the largest. |
