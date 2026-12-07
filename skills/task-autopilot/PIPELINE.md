@@ -69,7 +69,7 @@ Every Codex call names model, effort, verbosity, and sandbox on the command line
 
 ## P3 Verify
 
-Re-verify yourself afterwards with the repo's test, build, and type-check commands, all three on every run: a test run does not necessarily type-check test files, and a build does not compile them. Fresh output is the only evidence.
+Re-verify yourself afterwards. One rule: every changed path gets a check that can fail on it. A path inside a project with test, build, and type-check commands gets all three that it has — a test run does not necessarily type-check test files, and a build does not compile them. Any other path gets whichever check covers it (its own tests, a shell syntax check, the Markdown formatter). A diff that mixes both runs both. Record which check covered which paths. Fresh output is the only evidence.
 
 ## P4 Commit and complexity review
 
