@@ -21,6 +21,8 @@ target only if its flat name is in that target's `include` list in `~/.config/sk
 | github-autopilot | yes | yes | Per-tool variants under `_variants/`. |
 | bitbucket-cli | yes | yes | Re-exposed to Claude 2026-09-21. The directory and `name` are `bitbucket-cli`, not `bb-cli`, so lxp_services' project skill `.claude/skills/bb-cli` still takes precedence. Covers Bitbucket repos outside lxp. |
 | prior-art | yes | yes | "I want to build" requests mostly start in Codex sessions. |
+| blast-radius | yes | yes | Pre-merge impact audit beyond grep with confidence ladder and real-code proof; useful in both Claude and Codex review/dev sessions. |
+| correct | yes | yes | Structural recurrence prevention (architecture → types → lint/CI → tests → docs) with rule-to-enforcement table; shared across Claude and Codex. |
 | release-notes | yes | no | Release work happens in Claude Code; add Codex once used there. |
 | codex-review | yes | no | Adapter for Claude Code calling Codex as reviewer; meaningless inside Codex. |
 | task-autopilot | yes | no | Claude Code drives Codex and agy as reviewers; meaningless inside Codex. |
