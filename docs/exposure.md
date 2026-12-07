@@ -25,6 +25,7 @@ target only if its flat name is in that target's `include` list in `~/.config/sk
 | codex-review | yes | no | Adapter for Claude Code calling Codex as reviewer; meaningless inside Codex. |
 | task-autopilot | yes | no | Claude Code drives Codex and agy as reviewers; meaningless inside Codex. |
 | explain-changes | yes | no | |
+| anti-slop | yes | no | Runs Detector and Verifier through Claude Code's `Agent` tool; user-invoked only (`disable-model-invocation`). Repo-specific exceptions live in each repo's `.claude/anti-slop.md`. |
 | session-resume | no | yes | 0 Claude invocations in 92 transcripts (2026-07–08); `recap` covers the same purpose in Claude. |
 | oracle-research | no | yes | 0 Claude invocations in 92 transcripts; 528-char description is costly per session. Re-expose once used. |
 | obsidian-cli | no | yes | Claude already has the identical `obsidian:obsidian-cli` plugin skill. |
