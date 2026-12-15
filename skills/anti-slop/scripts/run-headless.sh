@@ -10,10 +10,14 @@
 #   read-only. `--setting-sources project` would drop those, but it also drops user-scope skills,
 #   anti-slop included. So the review runs in a throwaway detached worktree at <head>: whatever it
 #   writes lands there, and Read/rg see exactly the committed snapshot, not uncommitted work.
-#   Writes to git state shared across worktrees (refs, config) are caught by a before/after hash.
-#   The hash cannot tell who wrote: a branch created in another worktree during the review also
-#   exits 3. Remote-tracking refs are left out, so a concurrent `git fetch` does not; the review
-#   itself cannot fetch (denied below).
+#   Writes to git state shared across worktrees (refs, config) are caught by a before/after
+#   comparison, which cannot tell who wrote: any move of a non-remote ref (a commit, a new branch
+#   or tag, a stash) exits 3, whichever session made it. Two kinds of ref are left out because
+#   concurrent sessions move them and the review cannot: remote-tracking refs (a `git fetch`; the
+#   review cannot fetch, denied below) and branches checked out in another worktree, before or
+#   after the review (a sibling session's commit, measured 2026-12-15 as a false exit 3; git
+#   refuses `branch -f` on them and `git commit` is denied). Left undetected as a result: a review
+#   that runs `git -C <sibling worktree> commit`, which the `Bash(git commit:*)` deny does not match.
 # - Without --strict-mcp-config the child loads every MCP server and claude.ai connector, Slack
 #   send and Jira write tools included; with it, Task/Bash/Read remain and the skill still loads.
 # - The child loads the user's CLAUDE.md, so its result can open with a greeting or summary before
@@ -41,16 +45,23 @@ fi
 
 common=$(git rev-parse --path-format=absolute --git-common-dir)
 refs() { git for-each-ref --format='%(objectname) %(refname)' | grep -v ' refs/remotes/'; }
+# Branches checked out in other worktrees belong to concurrent sessions. The review cannot move
+# them: `git commit` and `git update-ref` are denied and git refuses `branch -f` on them.
+others() {
+  git worktree list --porcelain | awk -v self="$(git rev-parse --show-toplevel)" \
+    '/^worktree /{wt=substr($0,10)} /^branch /{if (wt != self) print substr($0,8)}'
+}
+drop_others() { awk 'NR==FNR{x[$0]; next} !($2 in x)' <(printf '%s\n' "$excluded") -; }
 # One labelled line per part, so a mismatch can say which part changed.
 snapshot() {
   printf '%s\n' "checkout HEAD: $(git rev-parse HEAD)" \
     "checkout diff: $(git diff HEAD --binary | shasum)" \
     "checkout untracked files: $(git ls-files --others --exclude-standard | shasum)" \
-    "refs: $(refs | shasum)" \
     "config: $(shasum <"$common/config")"
 }
 before=$(snapshot)
 refs_before=$(refs)
+others_before=$(others)
 
 wt=$(mktemp -d "${TMPDIR:-/tmp}/anti-slop-wt.XXXXXX")
 git worktree add --quiet --detach "$wt" "$head" || { echo "anti-slop: could not create worktree" >&2; exit 1; }
@@ -80,7 +91,10 @@ wait "$watchdog" 2>/dev/null
 
 wt_status=$(git -C "$wt" status --porcelain=v1 -uall)
 after=$(snapshot)
-if [[ -n "$wt_status" || "$after" != "$before" ]]; then
+excluded=$(printf '%s\n' "$others_before" "$(others)" | sort -u)
+own_before=$(drop_others <<<"$refs_before")
+own_after=$(refs | drop_others)
+if [[ -n "$wt_status" || "$after" != "$before" || "$own_after" != "$own_before" ]]; then
   # Name what changed so the Hold record can tell a review write from concurrent work in
   # another worktree. Config is reported as changed or not, never by value.
   echo "anti-slop: the review wrote to the worktree, the checkout, or shared git state" >&2
@@ -88,8 +102,9 @@ if [[ -n "$wt_status" || "$after" != "$before" ]]; then
   while IFS= read -r line; do
     grep -qxF -- "$line" <<<"$before" || echo "changed: ${line%%:*}" >&2
   done <<<"$after"
-  if [[ "$(refs)" != "$refs_before" ]]; then
-    diff <(printf '%s\n' "$refs_before") <(refs) | grep '^[<>]' | sed 's/^</ref before:/; s/^>/ref after: /' >&2
+  if [[ "$own_after" != "$own_before" ]]; then
+    echo "changed: refs" >&2
+    diff <(printf '%s\n' "$own_before") <(printf '%s\n' "$own_after") | grep '^[<>]' | sed 's/^</ref before:/; s/^>/ref after: /' >&2
   fi
   exit 3
 fi
