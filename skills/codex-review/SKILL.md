@@ -76,12 +76,8 @@ therefore goes to plain `codex exec` instead, with the scope restated in prose
 reads the same diff. Native `--mode review` keeps using `codex exec review`.
 
 **`codex exec` fires SessionStart hooks**, so anything registered there runs against the
-review pane. `~/.codex/hooks/herdr-auto-name.sh` used to mint a `$color-$animal` label for
-it — a pane labeled `hooktest` came back as `crimson-tapir` after one `codex exec` run.
-That hook has since been fixed to claim nothing unless herdr reports an agent occupying the
-pane, which a one-shot `codex exec` never is. The script still labels its pane
-`codex-review` (or `codex-adversarial`) for readability, and any other SessionStart hook
-added later inherits the same exposure.
+review pane, and any SessionStart hook added later inherits the same exposure. The script
+labels its pane `codex-review` (or `codex-adversarial`) for readability.
 
 **`herdr pane wait-output --match` also searches the echoed command line.** A completion
 sentinel written intact into the command text matches the moment the command is typed,
