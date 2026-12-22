@@ -138,8 +138,7 @@ Use these rules after adoption:
 1. Inspect current project docs and code surface enough to know actual state.
 2. Create `.context/PROJECT.md`, `.context/STEERING.md`, and `.context/TASKS.md`.
 3. Update the active agent instruction file with required context intake.
-4. Verify files by reading them back.
-5. If edits are non-trivial, run the project's focused verification command only if behavior changed; pure docs usually need read-back verification.
+4. Run the project's focused verification command only if behavior changed.
 
 ## Quality Bar
 

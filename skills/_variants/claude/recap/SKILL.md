@@ -28,7 +28,6 @@ Create an evidence-backed summary of recent work and keep nearby project documen
    - Do not perform unrelated cleanup during recap.
 
 4. Verify the documentation.
-   - Re-read changed files.
    - Search for stale names, dates, or contradictory statements with `rg` when relevant.
    - Run a lightweight validation command such as `git diff --check` when files were edited.
 
