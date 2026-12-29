@@ -13,12 +13,15 @@ target only if its flat name is in that target's `include` list in `~/.config/sk
   its flat name for `include` is `_variants__<tool>__<name>`. skillshare's own variant routing only
   works for tracked repos, not a local source.
 
+## Shared project skills
+
+All targets use `setup-project` for the first-run interview and `track-decisions` to record implementation choices.
+
 ## Who gets what, and why
 
 | Skill | Claude | Codex | Reason |
 |---|---|---|---|
 | recap, setup-file-based-context, herdr, coordinator, ak-plain | yes | yes | |
-| setup-project, track-decisions | yes | yes | Share the first-run interview and implementation decision log across agents. |
 | github-autopilot | yes | yes | Per-tool variants under `_variants/`. |
 | bitbucket-cli | yes | yes | Re-exposed to Claude 2026-09-21. The directory and `name` are `bitbucket-cli`, not `bb-cli`, so lxp_services' project skill `.claude/skills/bb-cli` still takes precedence. Covers Bitbucket repos outside lxp. |
 | prior-art | yes | yes | "I want to build" requests mostly start in Codex sessions. |
