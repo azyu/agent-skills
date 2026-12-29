@@ -1,6 +1,6 @@
 # Skill exposure
 
-Skillshare links user skills in merge mode. The Stow-managed `~/.config/skillshare/config.yaml` in `dotfiles` lists the checkout under `sources.skills` and the enabled skills under each target's `skills.include`. Keep the checkout path local and use `~` for the home directory.
+Skillshare links user skills in merge mode. Each machine owns its `~/.config/skillshare/config.yaml`. The dotfiles installer seeds missing settings from `defaults/skillshare/config.yaml` on first use. Later installs preserve local changes. Set `sources.skills` to this checkout's `skills` directory and select skills in each target's `skills.include`. Use `~` for the home directory.
 
 | Target | Directory | Selection |
 |---|---|---|
@@ -16,6 +16,15 @@ Reserve `~/.agents/skills` for independently installed skills. Other clients tha
 - Keep one source per shared skill, including `recap`. For `github-autopilot` select only `_variants__claude__github-autopilot` or `_variants__codex__github-autopilot` for the corresponding target.
 - Preview with `skillshare sync --global --dry-run --json`. Check for unexpected replacements and removals before `skillshare sync --global`. Verify with `skillshare diff --global --no-tui` and the receiving client's skill list.
 - When moving a target, back up its manifest and the links it owns. A target path change leaves the old directory outside the new sync. Keep local files and links owned by other installers intact.
+
+## Receiving updates
+
+1. In the skills checkout, run `git status --short --branch`. Start on a clean `main` tracking `origin/main`.
+2. Run `git fetch origin main` and inspect `git log --oneline HEAD..origin/main`. Stop if `git merge-base --is-ancestor HEAD origin/main` fails. Resolve local commits separately.
+3. Review `git diff HEAD..origin/main` before `git merge --ff-only origin/main`. Existing symlinks expose updated files immediately.
+4. Preview, sync, and verify as described above. A Git update leaves the local checkout path and target lists intact. Add new skills to those lists explicitly.
+
+For routine updates, `skillshare pull --global --dry-run` previews the operations. `skillshare pull --global` combines the Git pull with a sync. Use the separate steps when you need to inspect changes before they take effect.
 
 ## Shared skills
 
