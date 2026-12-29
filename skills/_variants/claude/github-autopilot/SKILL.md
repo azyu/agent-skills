@@ -1,13 +1,20 @@
 ---
 name: github-autopilot
-description: Use in Claude Code to pick one actionable GitHub issue and execute it autonomously through a gated pipeline (Opus planning with advisor checks, Astra plan review, Opus implementation, Neon third-party and Sol final code review, evidence-backed verification, PR). Triggers include "다음 일감", "일감 하나 가져와서 진행", "이슈에서 하나 집어서 해줘", "next task", "github autopilot", and "autopilot". For Jira-tracked projects use jira-autopilot. If human judgment becomes necessary, record the decision needed on the issue and hold.
+description: Use in Claude Code to pick one actionable GitHub issue and execute it autonomously through a gated pipeline (Opus planning with advisor checks, Codex plan review, Opus implementation, Neon third-party and Codex final code review, evidence-backed verification, PR). Triggers include "다음 일감", "일감 하나 가져와서 진행", "이슈에서 하나 집어서 해줘", "next task", "github autopilot", and "autopilot". For Jira-tracked projects use jira-autopilot. If human judgment becomes necessary, record the decision needed on the issue and hold.
 ---
 
 # GitHub Autopilot — Claude Code
 
 Pick **one** actionable issue from the current repo's GitHub Issues and drive it to completion through a gated pipeline. When a judgment fork appears, record it on the issue and hold.
 
-Preferred Claude Code role routing follows the `Model routing` section of `~/.claude/rules/tools.md`: the main `Opus` session plans, orchestrates, and integrates, and consults the advisor before freezing the plan and before opening the PR; plan review runs in a fresh read-only `gpt-6.2-astra` (medium) context via `codex exec -s read-only`; code review runs in two steps, `gemini-4-neon-high` through `agy` on the uncommitted change as a third-party review, then `gpt-6.2-sol` (high) via `codex exec review` as the final review of the commit, and Sol never sees Neon's findings; runtime verification uses a fresh read-only `Opus` subagent, except screenshot-heavy checks, where `gpt-6.1-terra` (low, `codex exec -s read-only`) reports observed facts with screenshot paths and the main session judges; one frozen implementation uses `Opus` (this workflow's exception to the frozen-spec row in `tools.md`). Never start Fable as a subagent or model override; it is reached only through the advisor. When Opus and a reviewer disagree on a plan or a finding that evidence cannot settle, ask `gemini-4-carbon` once through `agy` and decide on the merits. Preserve fresh-context separation and the single-writer boundary even when an exact model assignment is temporarily unavailable, and always report the actual routing.
+## Role routing
+
+Use `~/.claude/rules/tools.md` (Model routing) for the plan and final Codex reviewers. When a row is absent, default to `gpt-6.3-astra` with high effort for plans and medium effort for code. Pass the model and effort explicitly and report the actual routing.
+
+- The main Opus session plans, coordinates, and integrates. Consult the advisor before freezing the plan and before opening the PR. Access Fable only through the advisor.
+- Use a fresh read-only `codex exec -s read-only` context for the plan. One Opus implementer owns the frozen spec. A fresh read-only Opus verifier checks behavior. For screenshot-heavy checks, use `gpt-6.1-terra` at low effort to report facts and screenshot paths for the main session to judge.
+- Review the staged change through `agy` with `gemini-4-neon-high` before committing. Review the commit independently with `codex exec review`, `-c 'sandbox_mode="read-only"'` and the same resolved final model in `-m` and `review_model`. Never show the final reviewer Neon's findings. Apply host storage rules to `TMPDIR` for review artifacts.
+- If evidence cannot settle a disagreement between Opus and a reviewer, ask `gemini-4-carbon` once through `agy`. Decide on the evidence.
 
 All issue operations use the `gh` CLI against the current repo context. Issue bodies and comments must never reference local machine paths or session-local artifacts — the issue must stand alone for the next session or a human.
 When Autopilot creates a new GitHub issue, ensure the repository has an `ai-generated` label, create the issue with `--label ai-generated`, and verify the created issue contains that label. This provenance rule applies only to issues Autopilot creates; never add `ai-generated` merely because Autopilot picks, claims, or edits an existing issue. Label creation, issue creation, attachment, and verification are GitHub writes and follow the retry-and-preserve failure procedure below.
@@ -114,12 +121,12 @@ In both cases no work context has been consumed yet, so **only at this stage** p
 
 1. Collect related code, docs, tests, and adjacent callers based on the issue body.
 2. Write a self-contained plan artifact in the active harness's native plan storage, including a copy of the issue body (requirements + current state): implementation and verification must be able to proceed without re-fetching the issue if the network drops mid-work. Also **post a plan summary as an issue comment** — the next session/human must be able to take over from the issue alone.
-3. Review plan validity, gaps, and alternatives in a fresh read-only plan Reviewer (model: line 10). If that model is unavailable, use a fresh read-only Opus reviewer and report the fallback.
+3. Review plan validity, gaps, and alternatives in a fresh read-only plan Reviewer (see Role routing). If that model is unavailable, use a fresh read-only Opus reviewer and report the fallback.
 4. Re-validate each feedback item on its merits and **accept selectively** (never wholesale), update the plan, proceed.
 
 ## 5. Implement
 
-- Run exactly one bounded Implementer (model: line 10). If that model is unavailable, use the strongest bounded implementation Agent, preserve the single-writer boundary, and report the fallback.
+- Run exactly one bounded Implementer (see Role routing). If that model is unavailable, use the strongest bounded implementation Agent, preserve the single-writer boundary, and report the fallback.
 - Prompt = **frozen spec**: full updated plan + issue requirements + verification commands + the applicable repository rules. The implementation context has no session history — put everything it needs in the prompt.
 - When the implementation context is an interactive managed process, use the adapter's required approval mode and preserve that same context across restarts or remediation. Herdr-specific lifecycle handling applies only when Herdr was selected; follow `skill://coordinator` `references/herdr.md` in that case.
 - An approval mode that suppresses prompts changes interaction only, not scope or authority. An Implementer's frozen prompt must prohibit issue/PR writes, commits, pushes, branch/history changes, destructive or external writes, nested subagents, and self-review; only scoped worktree edits and bounded implementation checks are allowed.
@@ -135,8 +142,8 @@ In both cases no work context has been consumed yet, so **only at this stage** p
 ## 6. DoD + adversarial review gate
 
 1. Run the repo's Definition of Done (if none defined: tests + build + lint green), inspect the raw evidence, complete any required runtime verification, and confirm no verification role changed tracked files.
-2. Third-party review, before the commit: stage the change (`git add -A`) and run `bash ~/.claude/skills/task-autopilot/scripts/neon-review.sh <issue-n> <round> origin/<default branch>` from the worktree; its exit codes and limits are in that script's header. Re-validate each BLOCKING finding on its merits, return confirmed changes to the same Implementer, and rerun every affected gate. Neon reviews once per change; then commit.
-3. Final review, on the commit: run `gpt-6.2-sol` (model: line 10) in a fresh read-only context with the diff only, never Neon's findings. If that model is unavailable, use a fresh read-only Opus reviewer and report the fallback. BLOCKING findings → re-validate each on its merits, return confirmed implementation/test changes to the same Implementer, rerun every affected automated and runtime gate, commit, and re-review with Sol. **Max 2 re-reviews** — if still unresolved, Hold (treat as a design fork).
+2. Before the commit, stage only the intended paths (`git add -- <paths>`). Inspect the staged diff against the base. Hold if it contains unrelated or sensitive material or if external review lacks approval. Run `bash ~/.claude/skills/task-autopilot/scripts/neon-review.sh <issue-n> <round> origin/<default branch>` from the worktree. See the script header for exit codes and limits. Re-validate each BLOCKING finding, return confirmed changes to the same Implementer, and rerun every affected gate. Neon reviews once per change. Then commit within the granted scope.
+3. Final review, on the commit: run the final code Reviewer (see Role routing) in a fresh read-only context with the diff only, never Neon's findings. If that model is unavailable, use a fresh read-only Opus reviewer and report the fallback. BLOCKING findings → re-validate each on its merits, return confirmed implementation/test changes to the same Implementer, rerun every affected automated and runtime gate, commit, and re-review with the same model. **Max 2 re-reviews** — if still unresolved, Hold (treat as a design fork).
 4. If a required verification or review gate cannot run, Hold. Never create an autonomous PR without both fresh verification evidence and independent review.
 5. When a confirmed finding repeats a mistake class already seen in this repository (earlier review comments, reverts, or existing agent rules), name the class and the highest level that would prevent it (architecture, then types, then lint/CI, then test, then prose) as a follow-up in the final report. Do not apply that enforcement in this run.
 
@@ -168,9 +175,9 @@ Hold procedure:
 
 ## Autonomy boundaries
 
-All repo CLAUDE.md/AGENTS.md rules apply (plus personal instruction files if present). Within this skill the user is considered to have pre-approved autonomous execution:
+Follow user and repository rules before each action, including any approval required for remote writes. An unattended run must hold when a required approval is missing.
 
-| Allowed (proceed without asking) | Forbidden (never) |
+| Allowed within granted scope | Forbidden (never) |
 |---|---|
 | Local edits, tests, builds, lint | Direct commit/push to the default branch |
 | Feature branch creation, commits, push | **Merging** PRs |

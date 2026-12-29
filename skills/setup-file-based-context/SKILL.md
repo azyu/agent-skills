@@ -1,6 +1,6 @@
 ---
 name: setup-file-based-context
-description: This skill should be used when setting up, adopting, migrating, or refreshing a lightweight `.context/` directory for project/session continuity, especially when the user mentions file-based context, context management, PROJECT.md, STEERING.md, TASKS.md, AGENTS.md intake rules, or agent instruction files.
+description: Set up or maintain a lightweight `.context/` directory for project continuity, including PROJECT.md, STEERING.md, task tracking, and agent intake rules. Keep GitHub Issues as the task board when the repository uses it.
 ---
 
 # Setup File-Based Context
@@ -9,7 +9,7 @@ description: This skill should be used when setting up, adopting, migrating, or 
 
 Create a small `.context/` coordination layer that helps future sessions resume work without rereading full transcripts or duplicating README/spec content.
 
-Core principle: `.context` is a state board, not a documentation dump.
+Link to existing specifications, including files under `.specs/`. Keep requirements and design details in their original files.
 
 ## When to Use
 
@@ -19,7 +19,7 @@ Use when:
 - Porting context-management conventions from another repository.
 - Updating project state after a phase change.
 - Adding agent instruction file rules that tell future agents which context files to read.
-- Splitting long-lived project knowledge into project summary, steering decisions, and task status.
+- Splitting long-lived project knowledge into project summary, steering decisions, and, without an issue tracker, task status.
 
 Do not use for:
 
@@ -30,14 +30,12 @@ Do not use for:
 
 ## Standard Structure
 
-Create only these files unless the project has a clear need for more:
+Check repository instructions, existing boards and issue references to identify the source of task status. Open issues alone do not establish that GitHub Issues is the task board. Ask only if the evidence is ambiguous.
 
-```text
-.context/
-├── PROJECT.md
-├── STEERING.md
-└── TASKS.md
-```
+Create `.context/PROJECT.md` and `.context/STEERING.md`. Use one task board:
+
+- When GitHub Issues or another tracker owns task status, link to that tracker. Skip `.context/TASKS.md`. Preserve an existing board until the user approves retiring it.
+- For file-based tracking, add `.context/TASKS.md`.
 
 ### PROJECT.md
 
@@ -79,6 +77,8 @@ Avoid:
 
 ### TASKS.md
 
+For file-based tracking only.
+
 Purpose: status board.
 
 Include:
@@ -105,19 +105,11 @@ Common files include:
 - `GEMINI.md`
 - another project-specific agent instruction file
 
-Use a section like this:
+Use the following intake order. Include only the task source that applies.
 
-```md
-## Required Context Intake
-
-Before starting any task, read these files in order:
-
-1. `.context/PROJECT.md` — current project summary and active state.
-2. `.context/STEERING.md` — active priorities, constraints, and decision log.
-3. `.context/TASKS.md` — current status board.
-
-The `.context` directory is the lightweight coordination layer for future sessions and agents. Keep it current when task status changes, but do not duplicate README, full specs, or implementation plans.
-```
+1. `.context/PROJECT.md` — current state and links to the project specs.
+2. `.context/STEERING.md` — priorities, constraints, and decisions.
+3. For GitHub Issues, read the linked issue and comments (`gh issue view <n> --comments`), or use `gh issue list` to find open work. For another tracker, use its project entry point. For file-based tracking, read `.context/TASKS.md`.
 
 If the repository already has a context-intake section, merge instead of duplicating. If no agent instruction file exists, ask before creating one.
 
@@ -127,18 +119,20 @@ Use these rules after adoption:
 
 | Change | Update |
 |---|---|
-| Task starts/completes | `.context/TASKS.md` |
+| Task starts/completes | The selected task board |
 | Durable design decision | `.context/STEERING.md` |
-| Active phase materially changes | `.context/PROJECT.md` and `.context/TASKS.md` |
+| Active phase materially changes | `.context/PROJECT.md` and the selected task board |
 | User-facing usage changes | `README.md` |
 | Agent behavior rule changes | the active agent instruction file |
 
+Updating a tracker is an external write. Follow the applicable approval rules.
+
 ## Workflow
 
-1. Inspect current project docs and code surface enough to know actual state.
-2. Create `.context/PROJECT.md`, `.context/STEERING.md`, and `.context/TASKS.md`.
-3. Update the active agent instruction file with required context intake.
-4. Run the project's focused verification command only if behavior changed.
+1. Check the project's state and the selected task board.
+2. Create or update the files in Standard Structure. Preserve unrelated edits.
+3. Merge the intake order into the active agent instruction file.
+4. Check that every intake reference resolves. Run the project's focused verification command if behavior changed.
 
 ## Quality Bar
 
@@ -156,6 +150,7 @@ A good `.context` setup is:
 |---|---|
 | Copying README into PROJECT.md | Summarize state; link README. |
 | Putting full plans in TASKS.md | Keep only task board and evidence. |
+| Creating TASKS.md next to GitHub Issues | Keep task status in the issues only. |
 | Adding constraints only to chat | Put durable constraints in STEERING.md. |
 | Creating a parallel agent instruction file | Update the project's existing agent instruction file. |
 | Forgetting required context intake | Add required read order. |

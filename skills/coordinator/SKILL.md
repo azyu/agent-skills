@@ -15,7 +15,7 @@ Policy for a session that splits one piece of work across agents: who writes, wh
 - **Verifier**: a fresh context for runtime, browser, or acceptance observation only. It reports exercised steps, direct observations, and reproduction details, and never fixes.
 - **Reviewer**: a fresh read-only context that reports findings only. A plan or diagnosis reviewer never satisfies the final review gate.
 
-Before and after every Verifier or Reviewer turn, snapshot the target worktree into a directory outside it and compare. A nonzero `snap` exit or any difference invalidates the result and triggers Hold:
+Set `worktree` to the absolute checkout path. Choose a temporary parent outside it. Follow the host’s storage rules, including any volume, capacity, containment, and probe checks. Set `TMPDIR` for this task to that verified directory. Before and after every Verifier or Reviewer turn, snapshot the target worktree and compare. A nonzero `snap` exit or any difference invalidates the result and triggers Hold:
 
 ```bash
 snap() (  # snap <worktree> <out-dir>; nonzero exit = Hold
@@ -31,7 +31,10 @@ snap() (  # snap <worktree> <out-dir>; nonzero exit = Hold
     else git -C "$w" hash-object -- "$f" || exit 1; fi
   done < "$o/untracked" > "$o/untracked.hash"
 )
-d=$(mktemp -d); snap <worktree> "$d/before"   # after the turn: snap <worktree> "$d/after" && diff -r "$d/before" "$d/after"
+d=$(mktemp -d "${TMPDIR:?}/snapshot.XXXXXXXX") || exit 1
+snap "$worktree" "$d/before" || exit 1
+# After the turn:
+snap "$worktree" "$d/after" && diff -r "$d/before" "$d/after"
 ```
 
 ## Single writer
@@ -46,28 +49,29 @@ Scope: the defaults and the review rule below apply to the Claude harness. In Co
 2. Otherwise use native `Agent` subagents.
 3. Orca workers follow the selection conditions in Orca's installed `orchestration` skill (explicit worker request, split code changes, another agent or its own workspace). Running inside Orca alone does not select them. See `references/orca.md`.
 4. Use Herdr only when the user or repository explicitly requests it, or when the workflow records a concrete need for cross-process persistence, lifecycle/approval-state control, or cross-runtime relaying; `HERDR_ENV=1` alone never selects it. See `references/herdr.md`.
+5. Inside a BB agent workspace with team support, use `bb team` (`.bb/teams/<team>.yaml`) for roles that persist across work packages. Check live status with `bb agent-board show <thread-id> --json`. These are BB workspace commands, separate from the Bitbucket CLI.
 
 Report the routing actually used. Never silently downgrade a model or effort.
 
 ## Models
 
-Each workflow supplies the model per role. Claude-harness defaults, when the workflow names none:
+In Claude Code, resolve each role from the active workflow and the local `Model routing` table in `~/.claude/rules/tools.md`. Use these defaults for unspecified roles:
 
 - Implementer and Verifier: Opus (owner rule: Opus does main and sub work). The `Model routing` frozen-spec route (Sol) applies only when a workflow asks for it.
 - Screenshot-heavy Verifier: `gpt-6.1-terra`, `low`.
-- Reviewer: `gpt-6.2-astra`, `high`.
+- Reviewer: `gpt-6.3-astra`, `high` for plans and architecture or `medium` for code.
 
 In the Codex harness, the `github-autopilot` Codex variant's runtime contract supplies the models.
 
 ## Reviews (Claude harness)
 
-Outside Herdr, run each review from this session, not as an Orca worker, because an Orca worker's effective sandbox cannot be verified from its launch flags:
+Set `review_model` and `review_effort` to the resolved pair and `prompt` to the review brief. Outside Herdr, run each review from this session, not as an Orca worker, because an Orca worker's effective sandbox cannot be verified from its launch flags:
 
 ```bash
-codex exec -m gpt-6.2-astra -c model_reasoning_effort=high -s read-only "<prompt>" </dev/null
+codex exec -m "$review_model" -c model_reasoning_effort="$review_effort" -s read-only "$prompt" </dev/null
 ```
 
-If Astra is unavailable, use a fresh read-only Opus reviewer and report the fallback. Hold only when no read-only review of any kind can run.
+If the selected reviewer is unavailable, use a fresh read-only Opus reviewer and report the fallback. Hold only when no read-only review of any kind can run.
 
 ## Lessons
 

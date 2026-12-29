@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Gemini neon third-party review for github-autopilot (SKILL.md section 6, step 2). task-autopilot
 # dropped its neon step on 2026-12-07; the script stays here because github-autopilot calls this path.
-# Reviews the staged change before the commit: run `git add -A` first.
+# Stage only the files in scope and inspect the index before sending a diff.
 #
 #   bash ~/.claude/skills/task-autopilot/scripts/neon-review.sh <slug> <round> [base]
 #
-# Writes /tmp/task-<slug>-neon-r<round>.json and prints the review text.
+# Writes $TMPDIR/task-<slug>-neon-r<round>.json and prints the review text.
 # Exit 0: the run completed (the caller still reads the limitation statement).
 # Exit 1: incomplete run or occupied result path. Exit 2: diff too large -> Hold.
 set -uo pipefail
@@ -13,8 +13,8 @@ set -uo pipefail
 slug="${1:?slug required}"
 round="${2:?round required}"
 base="${3:-origin/main}"
-prompt="/tmp/task-${slug}-neon-prompt-r${round}.md"
-out="/tmp/task-${slug}-neon-r${round}.json"
+prompt="${TMPDIR:-/tmp}/task-${slug}-neon-prompt-r${round}.md"
+out="${TMPDIR:-/tmp}/task-${slug}-neon-r${round}.json"
 # ARG_MAX is 1048576 on macOS (getconf, 2026-12-02); the prompt is one argv entry and shares it with env.
 max_bytes=800000
 
@@ -28,7 +28,7 @@ instruction='Do not call any tools. The full diff is below; answer from it alone
 
 merge_base=$(git merge-base "$base" HEAD) || exit 1
 if git diff --cached --quiet "$merge_base"; then
-  echo "nothing staged against $base — run git add -A first" >&2
+  echo "nothing staged against $base — stage the intended paths first" >&2
   exit 1
 fi
 

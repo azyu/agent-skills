@@ -10,7 +10,7 @@ The entry (`SKILL.md` next to this file) fills these.
 
 | Binding             | Meaning                                                                                            |
 | ------------------- | -------------------------------------------------------------------------------------------------- |
-| `<id>`              | The run's identifier; every `/tmp/<id>-*` path below uses it.                                      |
+| `<id>`              | The run's identifier; every `"$TMPDIR"/<id>-*` path below uses it.                                      |
 | Requirements source | What the plan copies so it stands alone.                                                           |
 | Success criteria    | What "done" means for P4's Definition of Done, the `범위 밖` conditions and the complexity review. |
 | PR title key        | The tracker key the PR carries, if any.                                                            |
@@ -31,33 +31,33 @@ The entry (`SKILL.md` next to this file) fills these.
 
 | Stage                                                 | Owner                                                                               | Invocation                                                         |
 | ----------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Plan review (P1)                                      | Codex `gpt-6.2-astra` / medium effort                                               | `codex exec ... -s read-only -o <file>` (P1 step 4)                |
+| Plan review (P1)                                      | Codex `gpt-6.3-astra` / high effort                                                 | `codex exec ... -s read-only -o <file>` (P1 step 4)                |
 | Implementation (P2)                                   | Opus subagent                                                                       | Anonymous `Agent(subagent_type: "general-purpose", model: "opus")` |
 | Complexity review (P4, once per `<id>`, not a gate)   | Headless Claude Code running the user-scope `anti-slop` skill                       | `bash ~/.claude/skills/anti-slop/scripts/run-headless.sh ...`      |
-| Adversarial review (P5)                               | Codex `gpt-6.2-sol` / high effort                                                   | `codex exec review --base <base> ...` (P5 step 2)                  |
-| Architecture escalation (P5, recurring finding class) | Fable through the Claude Code advisor tool, and Codex `gpt-6.2-astra` / high effort | P5 step 4                                                          |
+| Adversarial review (P5)                               | Codex `gpt-6.3-astra` / medium effort                                               | `codex exec review --base <base> ...` (P5 step 2)                  |
+| Architecture escalation (P5, recurring finding class) | Fable through the Claude Code advisor tool, and Codex `gpt-6.3-astra` / high effort | P5 step 4                                                          |
 | Third opinion (P5 step 3, once)                       | `gemini-4-carbon`                                                                   | `agy`                                                              |
 | Driving, verification, commits, PR                    | This session                                                                        | Direct execution                                                   |
 
-Every Codex call names model, effort, verbosity, and sandbox on the command line, never through a stored profile or a config default.
+The table and commands give defaults. Read the local `Model routing` table in `~/.claude/rules/tools.md`. For each specified role, substitute the local Codex model and effort in the command, including both `-m` and `review_model` for P5. Pass the model, effort, verbosity and sandbox explicitly. Use the same host-approved `TMPDIR` for every round.
 
 ## P1 Plan
 
 1. Collect the code, specs, tests, and immediate callers relevant to the requirements source. Search with `git grep -n <pat>`.
 2. When the work involves heavy analysis of design forks or tradeoffs, ask the advisor for advice on the draft plan. Advice does not replace the plan review.
 3. Write the plan under `~/.claude/plans/` with a copy of the requirements source, the success criteria, and the plan. Then run `H-plan`.
-4. Write `/tmp/<id>-plan-review-prompt.md`, beginning with **"review-only; do not modify code or generate patches"**, followed by the plan. Follow "Shared Execution Rules for Review Gates" (P5). One statement per Bash call.
+4. Write `"$TMPDIR"/<id>-plan-review-prompt.md`, beginning with **"review-only; do not modify code or generate patches"**, followed by the plan. Follow "Shared Execution Rules for Review Gates" (P5). One statement per Bash call.
 
    ```bash
-   test ! -e /tmp/<id>-plan-review-r<n>.md
+   test ! -e "$TMPDIR"/<id>-plan-review-r<n>.md
    ```
 
    ```bash
-   codex exec -m gpt-6.2-astra -c model_reasoning_effort=medium -c model_verbosity=high --strict-config -s read-only -o /tmp/<id>-plan-review-r<n>.md - < /tmp/<id>-plan-review-prompt.md
+   codex exec -m gpt-6.3-astra -c model_reasoning_effort=high -c model_verbosity=high --strict-config -s read-only -o "$TMPDIR"/<id>-plan-review-r<n>.md - < "$TMPDIR"/<id>-plan-review-prompt.md
    ```
 
    ```bash
-   test -s /tmp/<id>-plan-review-r<n>.md
+   test -s "$TMPDIR"/<id>-plan-review-r<n>.md
    ```
 
 5. Accept findings selectively; update the plan.
@@ -74,10 +74,10 @@ Re-verify yourself afterwards. One rule: every changed path gets a check that ca
 ## P4 Commit and complexity review
 
 1. Check the repo's Definition of Done, then commit.
-   - **Complexity review, once per `<id>`, before P5**, when `~/.claude/skills/anti-slop/scripts/run-headless.sh` exists. P5 asks whether the diff is correct; `anti-slop` asks whether it met the success criteria with more complexity than they needed. It runs after the commit because it reads only committed history, and before P5 so that P5 reviews any simplification. Skip it when `/tmp/<id>-anti-slop.json` already exists: an earlier pass started it, whatever its outcome, as when a P5 step 4 restructure or a P7 step 4 CI fix comes back through this stage. Otherwise write the success criteria and the requirements source to `/tmp/<id>-requirements.md` and run with `run_in_background: true`:
+   - **Complexity review, once per `<id>`, before P5**, when `~/.claude/skills/anti-slop/scripts/run-headless.sh` exists. P5 asks whether the diff is correct; `anti-slop` asks whether it met the success criteria with more complexity than they needed. It runs after the commit because it reads only committed history, and before P5 so that P5 reviews any simplification. Skip it when `"$TMPDIR"/<id>-anti-slop.json` already exists: an earlier pass started it, whatever its outcome, as when a P5 step 4 restructure or a P7 step 4 CI fix comes back through this stage. Otherwise write the success criteria and the requirements source to `"$TMPDIR"/<id>-requirements.md` and run with `run_in_background: true`:
 
      ```bash
-     bash ~/.claude/skills/anti-slop/scripts/run-headless.sh <base> HEAD /tmp/<id>-requirements.md /tmp/<id>-anti-slop.json
+     bash ~/.claude/skills/anti-slop/scripts/run-headless.sh <base> HEAD "$TMPDIR"/<id>-requirements.md "$TMPDIR"/<id>-anti-slop.json
      ```
 
      Exit 0 = reviewed (record a non-zero denied-call count as a limitation) or no diff; 1 = incomplete, including a run stopped after 20 minutes; 3 = something wrote to the review worktree, this checkout, or shared git state during a read-only review: Hold under P6 without pushing. Otherwise it is not a gate: an incomplete run, a `판단 보류` verdict, or a declined finding is recorded, never a Hold. For each verified finding, simplify (re-run P3 and commit again) or record why not. Its findings stay out of the P5 review ledger.
@@ -85,31 +85,31 @@ Re-verify yourself afterwards. One rule: every changed path gets a check that ca
 ## P5 Review gate
 
 1. Start from the commit P4 made. P5 is entered through P4 (from P3, after a P5 step 4 restructure, after a P7 step 4 CI fix). Every round reviews committed history, so commit a fix before its re-review.
-2. **Codex sol, on the commit.** One statement per Bash call; `cd` to the worktree first when you work in one.
+2. **Codex code review, on the commit.** One statement per Bash call; `cd` to the worktree first when you work in one.
 
    ```bash
-   test ! -e /tmp/<id>-review-r<n>.md
+   test ! -e "$TMPDIR"/<id>-review-r<n>.md
    ```
 
    ```bash
-   codex exec review --base <base> -m gpt-6.2-sol -c 'review_model="gpt-6.2-sol"' -c model_reasoning_effort=high -c model_verbosity=high -c 'sandbox_mode="read-only"' -o /tmp/<id>-review-r<n>.md
+   codex exec review --base <base> -m gpt-6.3-astra -c 'review_model="gpt-6.3-astra"' -c model_reasoning_effort=medium -c model_verbosity=high -c 'sandbox_mode="read-only"' -o "$TMPDIR"/<id>-review-r<n>.md
    ```
 
    ```bash
-   test -s /tmp/<id>-review-r<n>.md
+   test -s "$TMPDIR"/<id>-review-r<n>.md
    ```
 
-   Sol gets the diff only, never the ledger.
+   The reviewer gets the diff only, never the ledger.
 
-3. Verify each BLOCKING finding yourself with a command, fix every `유효` finding, commit, and re-run sol on the new commit. **At most two re-reviews.** Reviews pass when sol completed on the final commit, no `유효` BLOCKING finding is open, and step 4's trigger has not fired — or its escalation dismissed that class, which then continues as step 4 says. A class in its third BLOCKING round escalates even when that round's finding was judged `오탐`.
-   - Keep `/tmp/<id>-review-ledger.md`: round as `r<n>@<sha7>`, `file:line` and gist, verdict (`유효`, `오탐`, `범위 밖`), and the disproving command → observation or the fix SHA.
+3. Verify each BLOCKING finding yourself with a command, fix every `유효` finding, commit, and re-run the review on the new commit. **At most two re-reviews.** Reviews pass when the review completed on the final commit, no `유효` BLOCKING finding is open, and step 4's trigger has not fired — or its escalation dismissed that class, which then continues as step 4 says. A class in its third BLOCKING round escalates even when that round's finding was judged `오탐`.
+   - Keep `"$TMPDIR"/<id>-review-ledger.md`: round as `r<n>@<sha7>`, `file:line` and gist, verdict (`유효`, `오탐`, `범위 밖`), and the disproving command → observation or the fix SHA.
    - `범위 밖` applies only when the defect already exists on `<base>`, fixing it is not in the success criteria, and this diff neither copies it nor gives it a new call path or input. Then apply the entry's `범위 밖` action.
    - A finding evidence cannot settle, where you and the reviewer disagree: one `gemini-4-carbon` third opinion through `agy` is allowed, once, before the Hold. Its opinion alone never satisfies the step 4 dismissal conditions.
 4. **When one finding class has produced a BLOCKING finding in three or more rounds, stop fixing instances and escalate.** "Same class" means a shared root cause or the same kind of fix each time. Keep the class list in the plan file and run `H-class` after each round. Write one brief: the design, the recurring class round by round, what was tried, and the question **is this control at the right layer, or is the recurrence structural — or is the finding itself invalid?**
    - Launch Codex first, with `run_in_background: true`, under the shared rules:
 
      ```bash
-     codex exec -m gpt-6.2-astra -c model_reasoning_effort=high -c model_verbosity=high --strict-config -s read-only -o /tmp/<id>-arch-r<n>.md - < <absolute brief file path>
+     codex exec -m gpt-6.3-astra -c model_reasoning_effort=high -c model_verbosity=high --strict-config -s read-only -o "$TMPDIR"/<id>-arch-r<n>.md - < <absolute brief file path>
      ```
 
    - Then call the advisor tool (Fable) on the brief before reading Codex's result, so neither sees the other's answer. Do not use an `Agent` model override for Fable.
@@ -144,7 +144,7 @@ Hold when: two or more approaches materially change the result and the requireme
 ## P7 PR and CI
 
 1. Take the diff size from `git diff --stat <base>...HEAD`.
-2. Push from the worktree that holds the branch. Open the PR with the repo's own PR skill when it has one, otherwise `gh pr create` or `bb pr create` by remote. Title per repo convention; place the PR title key as the entry says. The body explains why, states that the plan review and the sol review passed, includes the ledger when it has rows and any P5 step 4 outcome with the record a dismissal rests on, and carries the complexity review's verdict with each verified finding's simplifying commit or reason for declining (or one line saying it was skipped or incomplete).
+2. Push from the worktree that holds the branch. Open the PR with the repo's own PR skill when it has one, otherwise `gh pr create` or `bb pr create` by remote. Title per repo convention; place the PR title key as the entry says. The body explains why, states that the plan review and the code review passed, includes the ledger when it has rows and any P5 step 4 outcome with the record a dismissal rests on, and carries the complexity review's verdict with each verified finding's simplifying commit or reason for declining (or one line saying it was skipped or incomplete).
 3. Run `H-pr` (it may be empty).
 4. Wait for CI on the PR's current commit. On failure, read the log first: an infrastructure failure gets one re-run, and an infrastructure failure on the re-run is a Hold under P6 (verification unavailable); a failure that meets the `범위 밖` conditions of P5 step 3 (fixing it is not in the success criteria, it fails on `<base>` too, and this diff neither copies it nor gives it a new call path or input) is handled by the entry's `범위 밖` action; anything else is fixed here. A fix that is not pure formatting goes back through P4 and P5 first. Then push to the same PR, update its body with the new ledger rows (edit the step 2 body; never open a second PR), run step 3 again, and judge completion on the final commit's CI run.
 5. Once the CI result on the final commit is in, run `H-done`, leading with any P5 step 4 dismissal.

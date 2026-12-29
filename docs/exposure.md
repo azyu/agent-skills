@@ -1,47 +1,47 @@
 # Skill exposure
 
-Skills in `skills/` reach Claude Code (`~/.claude/skills`) and Codex (`~/.agents/skills`) through
-[skillshare](https://github.com/runkids/skillshare) in merge mode. Exposure is opt-in: a skill reaches a
-target only if its flat name is in that target's `include` list in `~/.config/skillshare/config.yaml`
-(outside this repo). A new skill stays hidden until it is added there and `skillshare sync` runs.
+Skillshare links user skills in merge mode. The Stow-managed `~/.config/skillshare/config.yaml` in `dotfiles` lists the checkout under `sources.skills` and the enabled skills under each target's `skills.include`. Keep the checkout path local and use `~` for the home directory.
 
-## Layout rules
+| Target | Directory | Selection |
+|---|---|---|
+| Claude Code | `~/.claude/skills` | Shared skills and the Claude Code list |
+| Codex | `~/.codex/skills` | Shared skills and the Codex list |
+| Antigravity | `~/.gemini/config/skills` | Shared skills on hosts with this target enabled |
 
-- Target entries are named by the source directory (`target_naming: standard`), and skillshare skips a
-  skill whose directory name differs from its frontmatter `name`. Keep them equal.
-- A skill that needs different content per tool lives in `skills/_variants/<claude|codex>/<name>/`;
-  its flat name for `include` is `_variants__<tool>__<name>`. skillshare's own variant routing only
-  works for tracked repos, not a local source.
+Reserve `~/.agents/skills` for independently installed skills. Other clients that discover this directory need their own configuration to access the skills above.
 
-## Shared project skills
+## Layout and verification
 
-All targets use `setup-project` for the first-run interview and `track-decisions` to record implementation choices.
+- Match each directory name to the `name` in `SKILL.md`. Use `target_naming: standard` to expose that name.
+- Keep one source per shared skill, including `recap`. For `github-autopilot` select only `_variants__claude__github-autopilot` or `_variants__codex__github-autopilot` for the corresponding target.
+- Preview with `skillshare sync --global --dry-run --json`. Check for unexpected replacements and removals before `skillshare sync --global`. Verify with `skillshare diff --global --no-tui` and the receiving client's skill list.
+- When moving a target, back up its manifest and the links it owns. A target path change leaves the old directory outside the new sync. Keep local files and links owned by other installers intact.
 
-Every target can use `blind-panel` for independent reviews and playtests. Each also exposes `write-readme` for drafting and reviewing READMEs.
+## Shared skills
 
-## Who gets what, and why
+| Skills | Purpose |
+|---|---|
+| `setup-project`, `track-decisions` | First-run interview and a record of implementation decisions |
+| `write-readme`, `blind-panel` | README work and independent reviews or playtests |
+| `blast-radius`, `correct` | Change impact and prevention of recurrent mistakes |
+| `recap`, `setup-file-based-context` | Handoff and project continuity, with task status in one place |
+| `ak-plain`, `prior-art` | Writing and prior work |
+| `coordinator`, `herdr` | Role separation and runtime coordination when authorized |
+| `bitbucket-cli` | General Bitbucket operations. Follow repository-specific guidance when available. |
 
-| Skill | Claude | Codex | Reason |
-|---|---|---|---|
-| recap, setup-file-based-context, herdr, coordinator, ak-plain | yes | yes | |
-| github-autopilot | yes | yes | Per-tool variants under `_variants/`. |
-| bitbucket-cli | yes | yes | Re-exposed to Claude 2026-09-21. The directory and `name` are `bitbucket-cli`, not `bb-cli`, so lxp_services' project skill `.claude/skills/bb-cli` still takes precedence. Covers Bitbucket repos outside lxp. |
-| prior-art | yes | yes | "I want to build" requests mostly start in Codex sessions. |
-| blast-radius | yes | yes | Pre-merge impact audit beyond grep with confidence ladder and real-code proof; useful in both Claude and Codex review/dev sessions. |
-| correct | yes | yes | Structural recurrence prevention (architecture → types → lint/CI → tests → docs) with rule-to-enforcement table; shared across Claude and Codex. |
-| release-notes | yes | no | Release work happens in Claude Code; add Codex once used there. |
-| codex-review | yes | no | Adapter for Claude Code calling Codex as reviewer; meaningless inside Codex. |
-| task-autopilot | yes | no | Claude Code drives Codex and agy as reviewers; meaningless inside Codex. |
-| explain-changes | yes | no | |
-| anti-slop | yes | no | Runs Detector and Verifier through Claude Code's `Agent` tool; user-invoked only (`disable-model-invocation`). Repo-specific exceptions live in each repo's `.claude/anti-slop.md`. |
-| session-resume | no | yes | 0 Claude invocations in 92 transcripts (2026-07–08); `recap` covers the same purpose in Claude. |
-| oracle-research | no | yes | 0 Claude invocations in 92 transcripts; 528-char description is costly per session. Re-expose once used. |
-| obsidian-cli | no | yes | Claude already has the identical `obsidian:obsidian-cli` plugin skill. |
-| jira-autopilot | no | yes | lxp_services' `.claude/skills/jira-autopilot` is canonical for Claude; Codex does not read project skills. |
-| setup-github-issue-based-context | no | yes | One-time per-repo bootstrap; low trigger rate for its resident cost. |
-| humanizer | no | yes | Vendored from blader/humanizer (MIT, SKILL.md only; refresh by re-copying and checking `metadata.version`). Writing-only, never triggers in coding work. |
-| rederive | no | yes | Socratic codebase learning; trial in Codex before exposing it to Claude. |
-| explain-diff-html | no | no | lxp_services' `.claude/skills/explain-diff-html` is canonical. |
-| explain-quiz, explain-playground | no | no | Sub-steps of the explain-diff-html flow, which already covers them. |
-| autoresearch | no | no | Only for metric-driven optimization loops, none so far; 538-char description is the largest. |
-| kb-wiki, godot-wiki | no | no | Deliberately unexposed; `~/.claude/rules/tools.md` carries the kb-wiki hook instead. |
+## Runtime-specific skills
+
+| Target | Additional skills |
+|---|---|
+| Claude Code | `github-autopilot` (Claude), `codex-review`, `task-autopilot`, `explain-changes`, `release-notes`, `anti-slop` |
+| Codex | `github-autopilot` (Codex), `humanizer`, `jira-autopilot`, `obsidian-cli`, `oracle-research`, `session-resume`, `setup-github-issue-based-context`, `codex-session-summary`, `session-check-ledger`, `swiftui-design` |
+
+`anti-slop` is user-invoked only. Keep `humanizer`'s upstream attribution and license. Session data, summaries, ledgers, caches and credentials stay outside the skills repository.
+
+## Optional selections
+
+- Enable `gemini-decisions` only for targets on a host with `gdec` on `PATH`. The CLI enforces the local caller policy.
+- Enable `generate2dmap` and `generate2dsprite` together for Codex game work. Their processors use Pillow and NumPy. Keep generated assets in the project.
+- `visual-explainer` is a vendored MIT skill by Nico Bailon. Keep its LICENSE, prompts, templates, and references. Enable it where browser-based diagrams are wanted.
+- `rederive` is an opt-in codebase learning workflow.
+- Leave `explain-diff-html`, `explain-quiz`, `explain-playground`, `autoresearch`, `kb-wiki`, and `godot-wiki` out of the global lists. Prefer the project's own tools and the existing knowledge-base guidance.

@@ -1,6 +1,6 @@
 ---
 name: explain-changes
-description: Use when the user asks to explain a recent code change to someone new to the code ("방금 바뀐 거 설명해줘", "처음 보는 사람한테 설명", "구조부터 이해시켜줘"). Conversational in-chat explanation — structure first, code shown last. For a rich standalone HTML document instead, use explain-diff-html.
+description: Use when the user asks to explain a recent code change to someone new to the code ("방금 바뀐 거 설명해줘", "처음 보는 사람한테 설명", "구조부터 이해시켜줘"). Conversational in-chat explanation — structure first, code shown last.
 ---
 
 # Explain Changes (구조 우선 설명)
@@ -23,4 +23,4 @@ Explain the most recent code change to a reader who is NEW to this code. Structu
 
 - Assume zero prior knowledge of this codebase; define project-specific terms on first use.
 - No code blocks before section 4. This is the whole point of the skill — resist the urge.
-- End by offering follow-ups: "이해 확인 퀴즈는 /explain-quiz, 인터랙티브 시각화는 /explain-playground."
+- Offer a relevant follow-up when useful. Mention `explain-quiz`, `explain-playground`, or `explain-diff-html` only if the current session exposes that skill.

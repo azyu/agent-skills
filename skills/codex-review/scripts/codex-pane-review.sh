@@ -12,10 +12,9 @@ SCOPE_REF=""
 FOCUS=""
 KEEP_PANE=0
 TIMEOUT_MS=900000
-# Code-review model per ~/.claude/rules/tools.md (Model routing): gpt-6.2-sol at high effort.
-# Pinned so the review does not inherit ~/.codex/config.toml's default model.
-MODEL="gpt-6.2-sol"
-EFFORT="high"
+# Pass routing overrides explicitly so a review never inherits the session model.
+MODEL="gpt-6.3-astra"
+EFFORT="medium"
 
 usage() {
   cat <<'USAGE'
@@ -29,8 +28,8 @@ Scope (default --uncommitted):
 Options:
   --mode review|adversarial   review framing (default: review)
   --focus "<text>"            extra reviewer instructions
-  --model <name>              codex model override (default: gpt-6.2-sol)
-  --effort <level>            reasoning effort (default: high)
+  --model <name>              codex model override (default: gpt-6.3-astra)
+  --effort <level>            reasoning effort (default: medium)
   --timeout-ms <n>            pane wait timeout (default: 900000)
   --keep-pane                 leave the pane open even on success
 USAGE
@@ -127,9 +126,6 @@ print(d if isinstance(d, str) else "")' "$1"; }
 PANE_ID="$(herdr pane split --current --direction right --cwd "$PWD" --no-focus | jget pane.pane_id)"
 [ -n "$PANE_ID" ] || die "herdr pane split returned no pane id"
 
-# The label must match ^[a-z]+-[a-z]+$ so the herdr auto-name SessionStart hook
-# (~/.codex/hooks/herdr-auto-name.sh) takes its reuse branch. `codex exec` fires that
-# hook, and against any other label it overwrites the label with a minted $color-$animal.
 LABEL="codex-review"
 [ "$MODE" = adversarial ] && LABEL="codex-adversarial"
 herdr pane rename "$PANE_ID" "$LABEL" >/dev/null
@@ -148,13 +144,14 @@ if [ -n "$PROMPT_FILE" ]; then
   # It constrains model-generated shell commands only; the CLI still writes -o itself.
   CMD=(codex exec -s read-only -o "$OUT_FILE")
 else
-  CMD=(codex exec review "${SCOPE_ARGS[@]}" -o "$OUT_FILE")
+  # Same read-only contract. `codex exec review` rejects -s, so the sandbox goes through -c.
+  CMD=(codex exec review "${SCOPE_ARGS[@]}" -c 'sandbox_mode="read-only"' -c "review_model=\"$MODEL\"" -o "$OUT_FILE")
 fi
 [ -n "$MODEL" ] && CMD+=(-m "$MODEL")
 [ -n "$EFFORT" ] && CMD+=(-c "model_reasoning_effort=\"$EFFORT\"")
 [ -n "$PROMPT_FILE" ] && CMD+=(-)  # `codex exec -` reads the prompt from stdin
 
-RUN_LINE="$(printf '%q ' "${CMD[@]}")"
+RUN_LINE="$(printf '%q ' env "TMPDIR=${TMPDIR:-/tmp}" "${CMD[@]}")"
 [ -n "$PROMPT_FILE" ] && RUN_LINE="$RUN_LINE < $(printf '%q' "$PROMPT_FILE")"
 # Split the sentinel literal: `herdr pane wait-output` also searches the echoed command
 # line, so an intact marker in the command text matches before the review even starts.

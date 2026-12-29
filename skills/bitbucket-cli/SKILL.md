@@ -60,8 +60,8 @@ Write a PR or comment body to a file and pass `"$(cat <file>)"` rather than an i
 heredoc — the same body usually ships twice (create, then update once a link exists),
 and typing it twice lets the two versions drift.
 
-In lxp_services the project's own `.claude/skills/bb-cli` and
-`docs/guides/cli-quirks.md` carry more measured traps and take precedence.
+Follow the repository's Bitbucket instructions first. In lxp_services, check
+`docs/guides/cli-quirks.md`. Use a project-local `bb-cli` skill when present.
 
 ## Command Groups
 

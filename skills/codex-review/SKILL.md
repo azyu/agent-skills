@@ -14,10 +14,14 @@ Return the report verbatim.
 
 ## Preconditions
 
-- `HERDR_ENV=1` and `HERDR_PANE_ID` set. Outside Herdr there is no pane to split — run
-  `codex exec review --uncommitted` directly in the foreground instead and say that you
-  fell back.
-- `codex` and `herdr` on `PATH`, and the working directory inside a git repository.
+- Use a sibling pane only when Herdr is authorized and available (`HERDR_ENV=1`, `HERDR_PANE_ID`, and both tools on `PATH`). Work inside the requested Git repository.
+- Otherwise report the foreground fallback. Preserve the requested scope and resolved model. For example, for uncommitted changes with the default profile:
+
+  ```bash
+  codex exec review --uncommitted -m gpt-6.3-astra -c 'review_model="gpt-6.3-astra"' -c model_reasoning_effort=medium -c 'sandbox_mode="read-only"'
+  ```
+
+  For custom framing, use `codex exec -s read-only` with the resolved model and effort, the scope in the prompt, and the requested focus or adversarial brief.
 
 ## Run it
 
@@ -40,8 +44,8 @@ Scope — pick one, default `--uncommitted`:
 
 Options: `--mode adversarial` swaps in the challenge-the-design framing from
 `references/adversarial-prompt.md`; `--focus "<text>"` appends reviewer instructions;
-`--model <name>` overrides the Codex model (default `gpt-6.2-sol`); `--effort <level>`
-overrides reasoning effort (default `high`); `--keep-pane` leaves the pane open;
+`--model <name>` overrides the Codex model (default `gpt-6.3-astra`); `--effort <level>`
+overrides reasoning effort (default `medium`); `--keep-pane` leaves the pane open;
 `--timeout-ms <n>` raises the 15-minute default.
 
 Exit code is Codex's own. On a nonzero exit the script keeps the pane open and prints the
@@ -49,17 +53,10 @@ report path on stderr — hand both to the user rather than retrying blindly.
 
 ### Model selection
 
-The script defaults to `-m gpt-6.2-sol` with `model_reasoning_effort=high`, the code-review
-profile in `~/.claude/rules/tools.md` (Model routing), overriding `~/.codex/config.toml`. Observed 2026-08-25 on codex-cli 0.149.1 with a ChatGPT account:
+Resolve the final Codex reviewer from the local `Code review` row in `~/.claude/rules/tools.md`. Pass `--model` and `--effort` to the script when that pair differs from `gpt-6.3-astra` and `medium`. For foreground built-in review, set `-m` and `review_model` to the same model. Honor any host rules for `TMPDIR` before starting.
 
-- `gpt-5-codex`, `gpt-5.1-codex`, `gpt-5.1-codex-max` — rejected with HTTP 400
-  `"The '<name>' model is not supported when using Codex with a ChatGPT account."`
-  They are not fallbacks; do not retry a capacity failure with them.
-- `gpt-5.6-luna` (the config default) — valid, but returned
-  `ERROR: Selected model is at capacity. Please try a different model.` on three of four runs.
-
-So a capacity failure is retried by waiting or by naming another *supported* model, not by
-guessing a `-codex` suffix.
+On a capacity failure, wait and retry, or name another model listed in
+`~/.codex/models_cache.json`. Do not guess a model name.
 
 ## Three behaviors this script works around
 

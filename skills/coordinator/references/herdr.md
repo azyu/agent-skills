@@ -28,7 +28,7 @@ herdr pane rename <reviewer-pane-id> Reviewer-<lane>
 Pane labels, occupants, and agent states are Herdr data. Query them with the bundled script instead of asking an agent or reading screens:
 
 ```bash
-CO="$HOME/.claude/skills/coordinator"   # Codex: CO="$HOME/.agents/skills/coordinator"
+CO="$HOME/.claude/skills/coordinator"   # Codex: CO="$HOME/.codex/skills/coordinator"
 python3 "$CO/scripts/status.py"
 python3 "$CO/scripts/status.py" --require Implementer-<lane>=idle,done --require Reviewer-<lane>=idle,done
 ```
