@@ -1,0 +1,3 @@
+interface:
+  display_name: "Write README"
+  short_description: "Write a project README around the first useful example"

@@ -17,6 +17,8 @@ target only if its flat name is in that target's `include` list in `~/.config/sk
 
 All targets use `setup-project` for the first-run interview and `track-decisions` to record implementation choices.
 
+Codex alone uses `blind-panel` for isolated parallel reviews and playtests with independent evaluations before synthesis, and `write-readme` to draft and revise READMEs using public repository examples. Add Claude exposure for `blind-panel` once used there.
+
 ## Who gets what, and why
 
 | Skill | Claude | Codex | Reason |
