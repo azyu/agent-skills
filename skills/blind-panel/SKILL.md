@@ -1,34 +1,26 @@
 ---
 name: blind-panel
-description: Run an isolated multi-agent review or playtest panel where each reviewer evaluates independently before synthesis. Use when the user asks for independent/blind parallel reviews, multi-persona playtests, or consensus checks without anchoring bias.
+description: Coordinate a blind review or playtest. Use when the user requests independent evaluations, a parallel review panel, multi-persona playtests, or a comparison of independent reports.
 ---
 
 # Blind Panel
 
-Coordinate independent parallel evaluations without cross-contamination, then synthesize agreements, conflicts, and prioritized actions.
+Keep each review private until collection ends. Then compare the evidence and prioritize actions.
+
+## Choose a review method
+
+Use authorized subagents, separate sessions, or independently prepared reports. For new reviews, give each reviewer a fresh context with the same brief and target, plus its assigned perspective. Run reviews in parallel when possible. If reviews run sequentially, keep contexts separate and say so.
+
+If you cannot isolate reviewers, provide a reusable review brief and invite independent responses. Label any assessment you make yourself as a single review. Multiple personas in one conversation count as one reviewer.
 
 ## Protocol
 
-1. **Freeze the target and rubric** before launching any reviewer: exact ref/commit/build or artifact path, what is in scope, and the output schema (verdict, top findings, severity, concrete evidence).
-2. **Isolate each reviewer**:
-   - Launch all reviewers in parallel with identical target context and distinct lenses/personas if requested.
-   - Give each reviewer a separate read-only prompt and its own output path (e.g., `/tmp/blind-panel/<run-id>/<reviewer>.md`) or isolated reply channel.
-   - Forbid reading sibling outputs, shared scratch summaries, or prior panel notes until phase 2.
-   - Reviewers never edit source files or run destructive commands.
-3. **Collect before revealing**: wait until every reviewer has submitted (or timed out/failed, recorded explicitly). Never summarize partial results back to running reviewers.
-4. **Synthesize**:
-   - **Consensus**: findings raised independently by 2+ reviewers (highest signal).
-   - **Divergence**: conflicting verdicts or trade-offs, citing which lens saw what and why.
-   - **Unique high-severity catches**: single-reviewer findings backed by concrete reproduction or line-level evidence.
-   - **Prioritized action table**: `Priority | Finding | Reviewers | Evidence | Recommended Action`.
-   - Flag any reviewer that read another's output, failed, or returned no evidence as invalidated rather than counting it as PASS.
+1. Fix the target version, scope, and rubric. Ask each reviewer for a verdict, top findings, severity, and concrete evidence such as file locations or reproduction steps.
+2. Give each reviewer a private reply channel. Require read-only work. Prohibit destructive actions, shared scratch notes, and access to other reviews or earlier conclusions.
+3. Wait for every review to finish, fail, or time out before sharing findings. Record failed, timed-out, contaminated, or unsupported reviews and exclude them from consensus. If fewer than two valid independent reviews remain, report the limitation and withhold a panel verdict.
+4. Group findings supported by at least two independent reviewers. Explain disagreements and retain severe findings from one reviewer when the evidence supports them. Present actions in a table with columns for priority, finding, reviewers, evidence, and recommended action.
 
 ## Presets
 
-- **Code review lenses**: correctness/edge cases, architecture/simplification, security/permissions, tests/observability.
-- **Game playtest lenses**: first-time player (onboarding/clarity), core loop/game feel, difficulty/pacing, UI/HUD readability, bug/softlock hunting, replayability/progression.
-
-## Runtime
-
-- In BB: use `bb team` (separate executor roles) or `workflows` for parallel fan-out; inspect progress with `bb agent-board show <thread-id> --json`.
-- Outside BB: use native parallel subagents or read-only review commands following `coordinator`.
+- For code reviews, consider correctness and edge cases, architecture and simplicity, security and permissions, tests and observability.
+- For playtests, consider onboarding, game feel, difficulty and pacing, HUD readability, bugs and softlocks, progression and replay value. Distinguish hands-on play from inspection of screenshots or code.

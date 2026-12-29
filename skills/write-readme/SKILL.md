@@ -1,6 +1,6 @@
 ---
 name: write-readme
-description: Write, outline, or improve a project's README.md (리드미), including the first README for a new GitHub repository.
+description: Outline, write, review, or improve a project or package README (리드미) from repository files or supplied project details.
 ---
 
 # Write README
@@ -10,6 +10,7 @@ Help a new reader decide whether the project fits and get one useful result.
 ## Establish the facts
 
 - Identify the intended reader and their first task. Respect the requested scope. For an outline or review, respond in chat. For a focused edit, preserve unrelated sections, anchors, and generated blocks.
+- If the workspace is unavailable or read-only, use the files or details provided and return the requested draft or edits in your reply.
 - Honor repository instructions and templates. For a GitHub landing page, check for an existing README in `.github/`, the root, then `docs/`, in that order. Default to root `README.md` for a new project. Keep package-specific edits local.
 - Use the requested language, then the project's documentation language, then the request's language. Keep commands, identifiers, and actual output intact.
 - Check entry points, manifests, examples, tests, and release evidence as needed. A package name in a manifest alone does not establish that readers can install it from a registry. Distinguish a released version from the checkout.
@@ -17,7 +18,7 @@ Help a new reader decide whether the project fits and get one useful result.
 
 ## Shape the page
 
-For a new README or a substantial rewrite, choose the closest example in [README patterns](references/patterns.md). Adapt this outline to the reader. Replace every placeholder and drop sections that add no useful information.
+For a new README or a substantial rewrite, choose the closest example in [README patterns](references/patterns.md) relative to this skill's directory. If the reference is unavailable, use the outline below. Adapt it to the reader. Replace every placeholder and drop sections that add no useful information.
 
 ````markdown
 # {{Project name}}
