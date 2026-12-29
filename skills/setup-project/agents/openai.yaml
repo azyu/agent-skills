@@ -1,0 +1,4 @@
+interface:
+  display_name: "프로젝트 초기 설정"
+  short_description: "프로젝트를 처음 실행하는 데 필요한 결정을 하나씩 질문합니다"
+  default_prompt: "$setup-project 프로젝트를 처음으로 설정할 때 필요한 내용들을 구체적으로 나에게 질문해줘."

@@ -18,6 +18,7 @@ target only if its flat name is in that target's `include` list in `~/.config/sk
 | Skill | Claude | Codex | Reason |
 |---|---|---|---|
 | recap, setup-file-based-context, herdr, coordinator, ak-plain | yes | yes | |
+| setup-project, track-decisions | yes | yes | Share the first-run interview and implementation decision log across agents. |
 | github-autopilot | yes | yes | Per-tool variants under `_variants/`. |
 | bitbucket-cli | yes | yes | Re-exposed to Claude 2026-09-21. The directory and `name` are `bitbucket-cli`, not `bb-cli`, so lxp_services' project skill `.claude/skills/bb-cli` still takes precedence. Covers Bitbucket repos outside lxp. |
 | prior-art | yes | yes | "I want to build" requests mostly start in Codex sessions. |

@@ -1,0 +1,4 @@
+interface:
+  display_name: "구현 결정 기록"
+  short_description: "요청에 없던 설계와 기술 선택을 기록하고 대안과 변경 비용을 정리합니다"
+  default_prompt: "$track-decisions 구현하면서 제가 지정하지 않은 취향과 디자인 결정을 기록해 주세요. 끝나면 선택한 이유, 검토한 대안과 장단점, 변경 비용을 정리해 주세요."
