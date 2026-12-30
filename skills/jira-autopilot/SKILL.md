@@ -27,7 +27,7 @@ Plan, implementation, and review are sequential. Multi-agent is only for indepen
 - Prefer official Atlassian `acli`; an equivalent repository Jira MCP/wrapper is acceptable.
 - Inspect the exact installed Jira command help before every write. Workflows and transition names are tenant-specific; discover valid transitions instead of inventing names or IDs.
 - Use JSON output. Default queue JQL: `project = <KEY> AND statusCategory = "To Do" ORDER BY priority DESC, created ASC`.
-- For Bitbucket Cloud, invoke `bitbucket-cli` and use `bb` for PR operations. For GitHub, use `gh`. Detect the remote before choosing.
+- For Bitbucket Cloud, run `bb skill`, read its output and use `bb` for PR operations. For GitHub, use `gh`. Detect the remote before choosing.
 - Jira descriptions/comments never reference local paths or session artifacts.
 
 ## Preconditions

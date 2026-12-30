@@ -36,7 +36,6 @@ For routine updates, `skillshare pull --global --dry-run` previews the operation
 | `recap`, `setup-file-based-context` | Handoff and project continuity, with task status in one place |
 | `ak-plain`, `prior-art` | Writing and prior work |
 | `coordinator`, `herdr` | Role separation and runtime coordination when authorized |
-| `bitbucket-cli` | General Bitbucket operations. Follow repository-specific guidance when available. |
 
 ## Runtime-specific skills
 
