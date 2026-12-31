@@ -31,6 +31,7 @@ For routine updates, `skillshare pull --global --dry-run` previews the operation
 | Skills | Purpose |
 |---|---|
 | `setup-project`, `track-decisions` | First-run interview and a record of implementation decisions |
+| `design-principles`, `project-goals`, `empirical-research` | Durable tradeoff principles, measurable goals with guardrails, and empirical proposal checks |
 | `write-readme`, `blind-panel` | README work and independent reviews or playtests |
 | `blast-radius`, `correct` | Change impact and prevention of recurrent mistakes |
 | `recap`, `setup-file-based-context` | Handoff and project continuity, with task status in one place |
